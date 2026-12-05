@@ -144,6 +144,95 @@
   window.addEventListener("resize", onScroll, { passive: true });
   onScroll();
 
+  /* ---------- 干支纪年：按当年自动算，跨年不用改 ---------- */
+  var GAN = "甲乙丙丁戊己庚辛壬癸";
+  var ZHI = "子丑寅卯辰巳午未申酉戌亥";
+  var gan = document.querySelectorAll("[data-ganzhi]");
+  var years = document.querySelectorAll("[data-year]");
+  if (gan.length || years.length) {
+    var now = new Date().getFullYear();
+    var idx = ((now - 4) % 60 + 60) % 60;
+    var gz = GAN.charAt(idx % 10) + ZHI.charAt(idx % 12);
+    gan.forEach(function (el) { el.textContent = gz; });
+    years.forEach(function (el) { el.textContent = String(now); });
+  }
+
+  /* ---------- 农历与节气 ---------- */
+  /* 节气：21 世纪通用公式 day = floor(Y*0.2422 + C) - floor(Y/4)，Y 为年份后两位 */
+  var TERMS = [
+    ["小寒", 1, 5.4055], ["大寒", 1, 20.12], ["立春", 2, 3.87], ["雨水", 2, 18.73],
+    ["惊蛰", 3, 5.63],  ["春分", 3, 20.646], ["清明", 4, 4.81], ["谷雨", 4, 20.1],
+    ["立夏", 5, 5.52],  ["小满", 5, 21.04], ["芒种", 6, 5.678], ["夏至", 6, 21.37],
+    ["小暑", 7, 7.108], ["大暑", 7, 22.83], ["立秋", 8, 7.5],  ["处暑", 8, 23.13],
+    ["白露", 9, 7.646], ["秋分", 9, 23.042], ["寒露", 10, 8.318], ["霜降", 10, 23.438],
+    ["立冬", 11, 7.438], ["小雪", 11, 22.36], ["大雪", 12, 7.18], ["冬至", 12, 21.94]
+  ];
+
+  function termDate(year, term) {
+    var y = year % 100;
+    var day = Math.floor(y * 0.2422 + term[2]) - Math.floor(y / 4);
+    return new Date(year, term[1] - 1, day);
+  }
+
+  function currentTerm(now) {
+    var list = [];
+    [now.getFullYear() - 1, now.getFullYear()].forEach(function (y) {
+      TERMS.forEach(function (t) { list.push([t[0], termDate(y, t)]); });
+    });
+    var picked = list[0];
+    list.forEach(function (item) { if (item[1] <= now) picked = item; });
+    return picked[0];
+  }
+
+  /* 农历日：初一到三十 */
+  function lunarDay(n) {
+    var DIGIT = ["十", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+    if (n === 10) return "初十";
+    if (n === 20) return "二十";
+    if (n === 30) return "三十";
+    if (n < 10) return "初" + DIGIT[n];
+    if (n < 20) return "十" + DIGIT[n - 10];
+    return "廿" + DIGIT[n - 20];
+  }
+
+  var lunarEls = document.querySelectorAll("[data-lunar]");
+  var termEls = document.querySelectorAll("[data-term]");
+  if (lunarEls.length || termEls.length) {
+    var today = new Date();
+    if (lunarEls.length) {
+      var text = "";
+      try {
+        var parts = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", {
+          month: "long", day: "numeric"
+        }).formatToParts(today);
+        var m = "", d = "";
+        parts.forEach(function (p) {
+          if (p.type === "month") m = p.value;
+          if (p.type === "day") d = p.value;
+        });
+        if (m && d) text = m + lunarDay(Number(d));
+      } catch (e) { text = ""; }
+      if (text) lunarEls.forEach(function (el) { el.textContent = text; });
+    }
+    if (termEls.length) {
+      var t = currentTerm(today);
+      termEls.forEach(function (el) { el.textContent = t; });
+    }
+  }
+
+  /* 时辰：按十二时辰的古称，两个钟点一档 */
+  var SHICHEN = [
+    "夜半", "鸡鸣", "破晓", "日出", "食时", "隅中",
+    "日中", "日昳", "晡时", "悬车", "黄昏", "人定"
+  ];
+  var hourEls = document.querySelectorAll("[data-hour]");
+  if (hourEls.length) {
+    var hour = new Date().getHours();
+    var idx = Math.floor(((hour + 1) % 24) / 2);   // 子时从 23 点起
+    var word = SHICHEN[idx];
+    hourEls.forEach(function (el) { el.textContent = word; });
+  }
+
   /* ---------- 诗数：首页标题与页脚自动数，加了诗不用改 ---------- */
   var poemTotal = document.querySelectorAll(".poem-entry").length;
   if (poemTotal) {

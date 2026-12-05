@@ -225,8 +225,8 @@ button:focus-visible {
 
 /* ---------- 英雄区：居中，像一页扉页 ---------- */
 .hero {
-  padding: clamp(3.4rem, 11vw, 6.4rem) 0 var(--gap);
-  text-align: center;
+  padding: clamp(3.5rem, 9vw, 6rem) 0 clamp(2rem, 5vw, 3.2rem);
+  text-align: center;          /* 少了这行，标题与标语都会靠左 */
 }
 
 .hero__eyebrow {
@@ -287,13 +287,14 @@ button:focus-visible {
 }
 
 .hero__tagline {
-  color: var(--ink-2);
+  color: var(--seal);
+  text-align: center;
   font-size: 1.04rem;
   line-height: 2;
   letter-spacing: 0.14em;
   text-indent: 0.14em;
   max-width: 26rem;
-  margin: 0 auto 2.4rem;
+  margin: 0 auto 0;
 }
 
 .hero__cta {
@@ -378,6 +379,8 @@ button:focus-visible {
 .poems__toc-summary::-webkit-details-marker { display: none; }
 .poems__toc-summary:hover { color: var(--seal); }
 .poems__toc-chev {
+  position: relative;
+  top: -2px;            /* 视觉上跟“目录”二字居中对齐 */
   width: 6px;
   height: 6px;
   border-right: 1px solid currentColor;
@@ -495,24 +498,52 @@ button:focus-visible {
 }
 
 /* 诗卷末尾的小印：白文朱印，微微歪着才像盖上去的 */
+.seal-glyph {
+  height: 1.18rem;
+  width: auto;
+  fill: currentColor;   /* 跟着印章的字色走 */
+  display: block;
+}
+
 .poems__seal {
-  width: 2.5rem;
-  height: 2.5rem;
-  margin: 0.6rem auto 0;
+  width: 4.6rem;
+  height: 4.6rem;
+  margin: 2.6rem auto 0;
+  padding: 0.2rem;
+  background: var(--seal);
+  color: var(--paper);
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.poems__sign {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.04rem;
-  font-size: 0.66rem;
-  line-height: 1.05;
-  letter-spacing: 0.04em;
-  color: var(--paper);
-  background: var(--seal);
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px rgba(246, 241, 230, 0.38);
-  transform: rotate(-5deg);
-  opacity: 0.92;
+  gap: 0.9rem;
+  margin: 2.6rem auto 0;
+}
+
+.poems__colophon {
+  order: 2;
+  margin: 0;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 0.76rem;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  line-height: 1.9;
+}
+
+.poems__sign .poems__seal { order: 1; margin: 0; }
+
+.poems__sign .poems__seal { margin: 0; }
+
+.seal-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
 }
 
 /* ---------- 关于 ---------- */
@@ -521,7 +552,9 @@ button:focus-visible {
   color: var(--ink-2);
   max-width: 26rem;
   margin: 0 auto;
+  letter-spacing: 0.1em;
 }
+.about__line + .about__line { margin-top: 0.5rem; }
 
 /* ---------- 联系 ---------- */
 .contact { text-align: center; }
@@ -586,6 +619,13 @@ button:focus-visible {
   font-size: 0.8rem;
   letter-spacing: 0.08em;
 }
+.site-footer__lunar {
+  color: var(--ink-3);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
 .site-footer p { margin: 0; }
 .site-footer__count { display: inline-flex; align-items: center; gap: 0.55rem; }
 .site-footer__count::before {
@@ -634,22 +674,17 @@ button:focus-visible {
   .section__title::before,
   .section__title::after { flex-basis: 2.4rem; }
 
-  /* 手机上正文左右只剩三十来像素，悬浮药丸会压住诗句尾字：
-     改成贴在右页边的一枚小书签，竖排两个字 */
+  /* 手机：横排小药丸，缩小到不碍事，压在页脚留白上 */
   .float-nav {
-    right: 2px;
-    bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
-    width: 30px;
-    padding: 0.72rem 0.24rem;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.45rem;
-    border-radius: 6px 0 0 6px;
-    border-right: 0;
-    box-shadow: -8px 8px 20px -16px rgba(0, 0, 0, 0.55);
+    right: 0.7rem;
+    bottom: calc(0.7rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.34rem 0.72rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    gap: 0.32em;
+    opacity: 0.92;
+    box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.5);
   }
-  .float-nav__dot { display: none; }
-  .float-nav__label { flex-direction: column; font-size: 0.68rem; line-height: 1.25; letter-spacing: 0; }
 
   .site-footer__inner { justify-content: center; text-align: center; }
   .site-footer__top { width: 100%; }
