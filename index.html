@@ -3,41 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- 有脚本才隐藏待入场元素；脚本挂了页面照常显示 -->
-  <script>document.documentElement.classList.replace('no-js', 'js');</script>
-  <meta name="description" content="日常诗集。" />
+  <!-- 有脚本才隐藏待入场元素；脚本挂了页面照常显示。
+       顺手先定好夜色，避免夜里打开先闪一下白 -->
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.replace('no-js', 'js');
+      try {
+        var t = localStorage.getItem('shiye-theme');
+        if (!t && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+        if (t) d.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="description" content="十页的日常诗集：写五言，随风吹。二十九首短诗，几句，留白。" />
+  <meta name="author" content="十页" />
+  <meta name="theme-color" content="#f6f1e6" id="themeColor" />
   <title>十页 · 日常诗集</title>
-  <!-- LXGW 文楷（SIL OFL 1.1）：自托管，只保留本页用到的字，约 93 KB -->
+
+  <!-- 分享到微信 / 社交平台时的样子 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="十页 · 日常诗集" />
+  <meta property="og:title" content="十页 · 日常诗集" />
+  <meta property="og:description" content="写五言，随风吹。心里来了什么，随手记下来。" />
+  <meta property="og:url" content="https://shang925818.github.io/-/" />
+  <meta name="twitter:card" content="summary" />
+
+  <!-- 一枚朱砂小印当图标：不用字体，两笔就画出来 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%239c3a30'/%3E%3Crect x='29' y='14' width='6' height='36' fill='%23f6f1e6'/%3E%3Crect x='14' y='29' width='36' height='6' fill='%23f6f1e6'/%3E%3C/svg%3E" />
+
+  <!-- LXGW 文楷（SIL OFL 1.1）：自托管，只保留本页用到的字，约 270 KB -->
   <link rel="stylesheet" href="fonts.css" />
-  <link rel="stylesheet" href="styles.css?v=20261122f" />
+  <link rel="stylesheet" href="styles.css?v=20261205a" />
 </head>
 <body>
+  <a class="skip-link" href="#work">看作品</a>
+
   <!-- 顶部导航 -->
-  <header class="site-header">
+  <header class="site-header" id="siteHeader">
     <nav class="nav container" aria-label="主导航">
-      <a class="nav__logo" href="#top">Yours<span class="nav__logo-dot">.</span></a>
-      <button class="nav__toggle" id="navToggle" aria-label="打开菜单" aria-expanded="false" aria-controls="navMenu">
-        <span class="nav__bar"></span>
-        <span class="nav__bar"></span>
-        <span class="nav__bar"></span>
-      </button>
+      <a class="nav__logo" href="#top">十页<span class="nav__logo-dot">·</span></a>
+
       <ul class="nav__menu" id="navMenu">
         <!-- 导航项 -->
         <li><a class="nav__link" href="#work">作品</a></li>
         <li><a class="nav__link" href="#about">关于</a></li>
         <li><a class="nav__link" href="#contact">联系</a></li>
       </ul>
+
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="夜间模式" aria-pressed="false">
+        <svg class="ico ico--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.1" />
+          <path d="M12 2.7v2.1M12 19.2v2.1M2.7 12h2.1M19.2 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5" />
+        </svg>
+        <svg class="ico ico--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.1 14.6A8.3 8.3 0 1 1 9.4 3.9a6.6 6.6 0 0 0 10.7 10.7Z" />
+        </svg>
+      </button>
+
+      <button class="nav__toggle" id="navToggle" aria-label="打开菜单" aria-expanded="false" aria-controls="navMenu">
+        <span class="nav__bar"></span>
+        <span class="nav__bar"></span>
+        <span class="nav__bar"></span>
+      </button>
     </nav>
   </header>
 
   <main id="top">
-    <!-- 英雄区 -->
+    <!-- 英雄区：像一页扉页 -->
     <section class="hero container">
       <p class="hero__eyebrow reveal">你好，我是</p>
       <h1 class="hero__name reveal">十页</h1>
+      <div class="hero__ornament reveal" aria-hidden="true"></div>
       <p class="hero__role reveal">写五言 · 随风吹</p>
       <p class="hero__tagline reveal">
-        心里来了什么，随手记下来。不写长，几句，留<span class="accent">白</span>。
+        心里来了什么，随手记下来。<br />
+        不写长，几句，留<span class="accent">白</span>。
       </p>
       <div class="hero__cta reveal">
         <a class="btn btn--primary" href="#work">看我的作品</a>
@@ -47,7 +88,7 @@
 
     <!-- 作品：我的诗 -->
     <section class="section container" id="work">
-      <h2 class="section__title reveal">作品</h2>
+      <h2 class="section__title reveal"><span class="section__label">作品<span class="section__num" data-poem-count>29</span></span></h2>
       <!-- 诗题目录：点题名跳转 -->
       <nav class="poems__index reveal" aria-label="诗题目录">
         <a href="#窗外">窗外</a>
@@ -377,13 +418,16 @@
           </p>
           <p class="poem-entry__meta">七言 · 新吟</p>
         </article>
+        <!-- 收卷处一枚小印 -->
+        <p class="poems__seal" aria-hidden="true"><span>十</span><span>页</span></p>
+
         <!-- 再加一首：复制上面整个 <article class="poem-entry">…</article> 块，改成你的新诗 -->
       </div>
     </section>
 
     <!-- 关于 -->
     <section class="section container" id="about">
-      <h2 class="section__title reveal">关于</h2>
+      <h2 class="section__title reveal"><span class="section__label">关于</span></h2>
       <div class="about reveal">
         <p>不写长简介。字少，看上面的诗。</p>
       </div>
@@ -391,7 +435,7 @@
 
     <!-- 联系 -->
     <section class="section container" id="contact">
-      <h2 class="section__title reveal">联系</h2>
+      <h2 class="section__title reveal"><span class="section__label">联系</span></h2>
       <div class="contact reveal">
         <p>有合作想法或只是想打个招呼？随时来聊。</p>
         <!-- 替换：你的邮箱 -->
@@ -403,15 +447,18 @@
   <footer class="site-footer">
     <div class="container site-footer__inner">
       <p>© 2026 十页</p>
+      <p class="site-footer__count">共 <span data-poem-count>29</span> 首</p>
       <a class="site-footer__top" href="#top">回到顶部 ↑</a>
     </div>
   </footer>
 
   <!-- 往下读诗时随时能回目录 -->
-  <a class="float-nav" id="backToWork" href="#work" hidden>
-    <span class="float-nav__dot"></span>↑ 目录
+  <a class="float-nav" id="backToWork" href="#work" hidden aria-label="回到目录">
+    <span class="float-nav__dot" aria-hidden="true"></span>
+    <span class="float-nav__arrow" aria-hidden="true">↑</span>
+    <span class="float-nav__label"><span>目</span><span>录</span></span>
   </a>
 
-  <script src="script.js?v=20261122c"></script>
+  <script src="script.js?v=20261205a"></script>
 </body>
 </html>

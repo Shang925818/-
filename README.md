@@ -2,6 +2,8 @@
 
 纯静态站点，没有构建步骤、没有后端、没有外部依赖（字体也已自托管）。把整个目录传到任意静态托管上就能跑。
 
+线上：<https://shang925818.github.io/-/>
+
 ## 目录
 
 ```
@@ -9,9 +11,9 @@
 ├── index.html          首页（全部内容都在这一个文件里）
 ├── 404.html            找不到页面时的样子
 ├── styles.css          全部样式，宣纸 + 墨 + 一点朱砂
-├── script.js           手机菜单、滚动淡入
+├── script.js           手机菜单、滚动淡入、日夜切换、阅读进度、诗数统计
 ├── fonts.css           自托管字体声明（按本页用字裁剪过）
-├── fonts/              24 个字体分片，共约 94 KB，另有 OFL.txt
+├── fonts/              40 个字体分片，共约 270 KB，另有 OFL.txt
 ├── robots.txt
 └── tools/
     └── rebuild-fonts.py  加了新诗之后补字用
@@ -26,34 +28,23 @@ python3 -m http.server 8000
 
 直接双击 `index.html` 也能看，但 404 页和根路径链接只有在 http 下才正常。
 
-## 部署：Cloudflare Pages（推荐，长期维护）
+## 部署：GitHub Pages（现在用的）
 
-1. 把本目录推到一个 GitHub 仓库（公开或私有都行）：
+```bash
+git add -A
+git commit -m "改版说明"
+git push
+```
 
-   ```bash
-   git remote add origin git@github.com:你的名字/shiye.git
-   git branch -M main
-   git push -u origin main
-   ```
+推上去约 35 秒自动重建，刷新 <https://shang925818.github.io/-/> 就能看到。
+（需要仓库的推送权限：SSH key 或 token；token 用完记得去
+<https://github.com/settings/tokens> 删掉。）
 
-2. 打开 <https://dash.cloudflare.com/> → Workers & Pages → Create → Pages → Connect to Git，选这个仓库。
-3. 构建设置：
-   - Framework preset：**None**
-   - Build command：**留空**
-   - Build output directory：**`/`**
-4. 保存，一分钟后拿到 `https://xxx.pages.dev`。
-5. 以后改诗：改完 `git push`，自动重新发布。
-
-绑定自己的域名：Pages 项目 → Custom domains → 添加，按提示在域名商那里加一条 CNAME。HTTPS 自动签，不用管。
-
-## 部署：Netlify Drop（最快，30 秒）
-
-不用仓库，直接把整个文件夹（或 zip）拖到 <https://app.netlify.com/drop>，立刻得到临时网址。
-适合「今天就想发给人看」；想长期维护还是走上面的 Git 流程。
+换域名、换托管也简单：整个目录扔到 Cloudflare Pages / Netlify 都行，构建命令留空、输出目录填 `/`。
 
 ## 加一首诗
 
-在 `index.html` 里 `<div class="poems__list">` 内部复制一整块：
+在 `index.html` 里 `<div class="poems__list">` 内部、末尾小印 `<p class="poems__seal">` 之前，复制一整块：
 
 ```html
 <article id="题目" class="poem-entry reveal">
@@ -69,8 +60,11 @@ python3 -m http.server 8000
 三件事别忘：
 
 1. `id` 和 `href="#..."` 要一致，而且不能用空格；同名的话后面加 `-二`。
-2. 顶部 `<nav class="poems__index">` 里补一行链接，不然目录里看不到。
+2. 顶部 `<nav class="poems__index">` 里补一行 `<a href="#题目">题目</a>`。序号是 CSS 自动排的，不用手写。
 3. **诗句一行一个 `<span class="line">`**，不要用 `<br>`，也不要把两句写在一行里。
+
+五言/短句给 `<article>` 多加一个 `poem-entry--short` 类，字号和字距会宽一点，不会折行。
+标题旁的诗数、页脚「共 N 首」是脚本自己数的，加了诗不用改。
 
 ## 加了新字之后：补字体
 
@@ -91,7 +85,8 @@ python3 tools/rebuild-fonts.py
 
 ## 几个坑
 
-- **别在子路径部署。** `404.html` 里有一行 `<base href="/">`，站点假定自己住在根域名。如果非要放到 `example.com/repo/`，把这行改成 `<base href="/repo/">`。
+- **别在子路径部署。** `404.html` 里有一行 `<base href="/-/">`（GitHub Pages 的仓库名就是一个 `-`）。换到别的子路径时把这行改掉；根域名就写 `/`。
 - **zip 的层级**：打包时要让 `index.html` 在压缩包**根目录**，而不是外面多套一层文件夹，否则很多托管会显示目录列表而不是首页。
-- **改了样式记得刷新缓存**：静态托管的 HTML 默认有缓存，改完看不到就先强制刷新（手机上一般是下拉刷新或换浏览器隐私模式）。
-- `data-theme="dark"` 的变量还留在 CSS 里，但界面上没有切换入口。想开夜墨：把 `<html>` 的 `data-theme` 改成 `dark`。
+- **改了样式记得改版本号**：`index.html` / `404.html` 里 `styles.css?v=...`、`script.js?v=...` 各有一个日期串，改完一起改，否则手机缓存看不到新样式。
+- **夜间模式**：默认跟随系统，右上角小钮可手动切；手动选过会记在 `localStorage` 的 `shiye-theme` 里。想恢复「跟着系统走」，清掉这个 key 即可。
+- **打印**：Ctrl/Cmd + P 会隐藏导航和悬浮按钮，一首一首不会跨页断开，可以直接印成小册子。

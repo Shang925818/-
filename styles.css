@@ -1,6 +1,7 @@
 /* ============================================================
-   个人主页 · 素净水墨 / 中式极简
-   宣纸浅底 · 墨色字 · 细线分割 · 大量留白
+   十页 · 日常诗集
+   宣纸作底，墨色写字，一点朱砂
+   —— 版心、字号、行距都是按手机上调过的，改动请先看 README
    ============================================================ */
 
 /* ---------- 设计变量 ---------- */
@@ -12,74 +13,144 @@
   --gap: clamp(3.5rem, 8vw, 6rem);
   --pad: clamp(1.1rem, 4.5vw, 3rem);   /* 手机上别把正文挤窄 */
 
-  /* 宣纸 · 墨 */
-  --bg: #f5f1e8;
-  --text: #2b2a26;
-  --text-dim: #8b8574;
-  --line: rgba(43, 42, 38, 0.16);
-  --accent: #9a3530;      /* 一点朱砂，全局唯一的亮色 */
+  /* 宣纸 · 墨 · 朱砂 */
+  --paper: #f6f1e6;
+  --paper-lift: #fbf7ee;
+  --ink: #26241f;
+  --ink-2: #555047;
+  --ink-3: #6f6959;
+  --line: rgba(38, 36, 31, 0.14);
+  --line-strong: rgba(38, 36, 31, 0.26);
+  --seal: #9c3a30;
+  --seal-soft: rgba(156, 58, 48, 0.12);
+  --shadow: 0 12px 30px -20px rgba(38, 36, 31, 0.5);
+
+  /* 纸纹：一粒粒很淡的噪点，别调大，会显脏 */
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+
   color-scheme: light;
 }
 
-/* 夜墨（暂不从界面切换，保留变量备着） */
+/* 夜墨 */
 [data-theme="dark"] {
-  --bg: #15171a;
-  --text: #e6e2d8;
-  --text-dim: #8d93a0;
-  --line: rgba(230, 226, 216, 0.14);
-  --accent: #c46a5f;  color-scheme: dark;
+  --paper: #171613;
+  --paper-lift: #1e1d19;
+  --ink: #e9e3d5;
+  --ink-2: #c5bdab;
+  --ink-3: #9a9384;
+  --line: rgba(233, 227, 213, 0.13);
+  --line-strong: rgba(233, 227, 213, 0.24);
+  --seal: #cf7364;
+  --seal-soft: rgba(207, 115, 100, 0.16);
+  --shadow: 0 12px 30px -20px rgba(0, 0, 0, 0.9);
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05' fill='%23fff'/%3E%3C/svg%3E");
+  color-scheme: dark;
 }
 
 /* ---------- 基础 ---------- */
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  background: var(--bg);
-  color: var(--text);
+  background-color: var(--paper);
+  background-image:
+    var(--noise),
+    linear-gradient(180deg, var(--paper-lift) 0, var(--paper) 520px);
+  background-repeat: repeat, no-repeat;
+  background-size: 140px 140px, 100% 100%;
+  color: var(--ink);
   line-height: 1.9;
   letter-spacing: 0.02em;
   -webkit-font-smoothing: antialiased;
-  transition: background 0.35s ease, color 0.35s ease;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
 img { max-width: 100%; display: block; }
 a { color: inherit; }
+
+::selection { background: var(--seal-soft); color: var(--ink); }
+
+a:focus-visible,
+button:focus-visible {
+  outline: 1px solid var(--seal);
+  outline-offset: 4px;
+  border-radius: 1px;
+}
 
 .container {
   width: min(var(--maxw), 100% - var(--pad) * 2);
   margin-inline: auto;
 }
 
-.accent { color: var(--accent); }
+.accent { color: var(--seal); }
 
-/* ---------- 顶栏：细线一条，无毛玻璃 ---------- */
+/* 键盘用户先跳诗，别先过一遍导航 */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  color: var(--seal);
+  background: var(--paper);
+  border: 1px solid var(--seal);
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+.skip-link:focus { top: 0.8rem; }
+
+/* ---------- 顶栏：一条细线，滚动时一道浅浅的影 ---------- */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--bg);
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
+  transition: box-shadow 0.3s ease, background-color 0.35s ease;
+}
+.site-header.is-stuck { box-shadow: 0 10px 24px -22px rgba(0, 0, 0, 0.55); }
+
+/* 读到哪了：顶栏底下一条朱砂细线 */
+.site-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--seal);
+  opacity: 0.5;
+  transform: scaleX(var(--read, 0));
+  transform-origin: left center;
+  transition: transform 0.12s linear;
 }
 
 .nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 56px;
+  gap: 1.2rem;
+  height: 60px;
 }
 
 .nav__logo {
+  margin-right: auto;
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: 0.95rem;
   letter-spacing: 0.14em;
   text-decoration: none;
 }
-.nav__logo-dot { color: var(--accent); }
+.nav__logo-dot { color: var(--seal); margin-left: 0.1em; }
 
 .nav__menu {
   display: flex;
@@ -91,13 +162,47 @@ a { color: inherit; }
 }
 
 .nav__link {
+  position: relative;
   text-decoration: none;
-  color: var(--text-dim);
+  color: var(--ink-3);
   font-size: 0.9rem;
   letter-spacing: 0.18em;
   transition: color 0.2s;
 }
-.nav__link:hover { color: var(--accent); }
+.nav__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.18em;
+  bottom: -0.35rem;
+  height: 1px;
+  background: var(--seal);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+.nav__link:hover { color: var(--seal); }
+.nav__link:hover::after { transform: scaleX(1); }
+
+/* 日夜切换：只一枚小钮，图标本身说话 */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--ink-3);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s, transform 0.4s ease;
+}
+.theme-toggle:hover { color: var(--seal); border-color: var(--seal); }
+.theme-toggle .ico { width: 15px; height: 15px; }
+.theme-toggle .ico--moon { display: none; }
+[data-theme="dark"] .theme-toggle .ico--sun { display: none; }
+[data-theme="dark"] .theme-toggle .ico--moon { display: block; }
 
 .nav__toggle {
   display: none;
@@ -111,97 +216,178 @@ a { color: inherit; }
 .nav__bar {
   width: 20px;
   height: 1px;
-  background: var(--text);
+  background: var(--ink);
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
 .nav__toggle[aria-expanded="true"] .nav__bar:nth-child(1) { transform: translateY(6px) rotate(45deg); }
 .nav__toggle[aria-expanded="true"] .nav__bar:nth-child(2) { opacity: 0; }
 .nav__toggle[aria-expanded="true"] .nav__bar:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
-/* ---------- 英雄区：大字报式留白 ---------- */
+/* ---------- 英雄区：居中，像一页扉页 ---------- */
 .hero {
-  padding: clamp(3.5rem, 9vw, 6rem) 0 var(--gap);
+  padding: clamp(3.4rem, 11vw, 6.4rem) 0 var(--gap);
+  text-align: center;
 }
 
 .hero__eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
   font-family: var(--font-mono);
-  color: var(--text-dim);
-  margin: 0 0 1.4rem;
+  color: var(--ink-3);
+  margin: 0 0 1.3rem;
   letter-spacing: 0.4em;
-  font-size: 0.8rem;
+  text-indent: 0.4em;
+  font-size: 0.78rem;
+}
+.hero__eyebrow::before,
+.hero__eyebrow::after {
+  content: "";
+  width: 1.8rem;
+  height: 1px;
+  background: var(--line-strong);
 }
 
 .hero__name {
-  font-size: clamp(3rem, 10vw, 5.2rem);
-  line-height: 1.2;
+  font-size: clamp(3rem, 11vw, 5.4rem);
+  line-height: 1.18;
   font-weight: 400;
-  letter-spacing: 0.1em;
-  margin: 0 0 1.4rem;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  margin: 0 0 1rem;
+}
+
+/* 名字底下垂下来的一根细线，末梢一粒朱砂 */
+.hero__ornament {
+  width: 1px;
+  height: clamp(1.6rem, 5vw, 2.2rem);
+  margin: 0 auto 1.2rem;
+  background: linear-gradient(var(--line-strong), transparent);
+  position: relative;
+}
+.hero__ornament::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--seal);
 }
 
 .hero__role {
-  color: var(--accent);
-  font-size: 1rem;
-  letter-spacing: 0.2em;
-  margin: 0 0 1.6rem;
+  color: var(--seal);
+  font-size: 0.98rem;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  margin: 0 0 1.5rem;
 }
 
 .hero__tagline {
-  color: var(--text-dim);
-  font-size: 0.98rem;
-  max-width: 30rem;
-  margin: 0 0 2.6rem;
+  color: var(--ink-2);
+  font-size: 0.96rem;
+  line-height: 2;
+  max-width: 26rem;
+  margin: 0 auto 2.4rem;
 }
 
-.hero__cta { display: flex; gap: 0.9rem; flex-wrap: wrap; margin-bottom: 2.4rem; }
+.hero__cta {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 0.4rem;
+}
 
 .btn {
   display: inline-block;
-  padding: 0.5rem 1.6rem;
-  border: 1px solid var(--text);
+  padding: 0.55rem 1.7rem;
+  border: 1px solid var(--line-strong);
   text-decoration: none;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   letter-spacing: 0.22em;
-  transition: color 0.25s, border-color 0.25s;
+  text-indent: 0.22em;
+  transition: color 0.25s, border-color 0.25s, background-color 0.25s;
 }
-.btn--primary { border-color: var(--accent); color: var(--accent); }
-.btn--primary:hover { background: var(--accent); color: var(--bg); }
-.btn--ghost { color: var(--text-dim); border-color: var(--line); }
-.btn--ghost:hover { color: var(--accent); border-color: var(--accent); }
+.btn--primary { border-color: var(--seal); color: var(--seal); }
+.btn--primary:hover { background: var(--seal); color: var(--paper); }
+.btn--ghost { color: var(--ink-3); border-color: var(--line); }
+.btn--ghost:hover { color: var(--seal); border-color: var(--seal); }
 
 /* ---------- 通用 section ---------- */
 .section { padding: calc(var(--gap) * 0.8) 0; }
 
 .section__title {
-  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.15rem;
+  font-size: 0.95rem;
   font-weight: 400;
-  letter-spacing: 0.42em;
-  color: var(--text-dim);
-  margin: 0 0 2.2rem;
-  padding-bottom: 0.9rem;
-  border-bottom: 1px solid var(--line);
+  letter-spacing: 0.46em;
+  color: var(--ink-2);
+  margin: 0 0 2.7rem;
+}
+.section__title::before,
+.section__title::after {
+  content: "";
+  height: 1px;
+  flex: 0 1 3.8rem;
+}
+.section__title::before { background: linear-gradient(to right, transparent, var(--line-strong)); }
+.section__title::after { background: linear-gradient(to left, transparent, var(--line-strong)); }
+
+.section__label { text-indent: 0.46em; }
+
+.section__num {
+  font-family: var(--font-mono);
+  font-size: 0.68em;
+  letter-spacing: 0.08em;
+  color: var(--seal);
+  opacity: 0.8;
+  margin-left: 0.35em;
+  vertical-align: 0.35em;
 }
 
-/* 诗题目录：小一号的素链接行 */
+/* ---------- 诗题目录：排成一张小小的书目录 ---------- */
 .poems__index {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 1.5rem;
-  margin-bottom: 3rem;
+  counter-reset: poem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.1rem 1.4rem;
+  max-width: 33rem;
+  margin: 0 auto 3.6rem;
+  padding: 0;
 }
 .poems__index a {
-  color: var(--text-dim);
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
   font-size: 0.9rem;
-  letter-spacing: 0.12em;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
   text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.22s;
 }
-.poems__index a:hover {
-  color: var(--accent);
-  border-color: var(--accent);
+.poems__index a::before {
+  counter-increment: poem;
+  content: counter(poem, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  opacity: 0.8;
+  transition: color 0.22s, opacity 0.22s;
 }
+.poems__index a:hover,
+.poems__index a:focus-visible { color: var(--seal); }
+.poems__index a:hover::before,
+.poems__index a:focus-visible::before { color: var(--seal); opacity: 1; }
 
 /* ---------- 日常诗集：全页重心 ---------- */
 .poems__list {
@@ -212,37 +398,45 @@ a { color: inherit; }
 .poem-entry {
   padding: 0.2rem 0 clamp(1.4rem, 3vw, 2rem);
   text-align: center;
-  scroll-margin-top: 72px;   /* 点标题跳转时不被吸顶导航挡住 */
 }
-/* 诗与诗之间一条居中细线，替代原来的左侧竖线 */
+/* 诗与诗之间一条居中细线，两头淡出 */
 .poem-entry + .poem-entry::before {
   content: "";
   display: block;
-  width: 2.2rem;
+  width: 2.8rem;
   height: 1px;
-  background: var(--line);
+  background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
   margin: 0 auto 1.9rem;
 }
 .poem-entry__title {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 400;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.26em;
   margin: 0 0 1.1rem;
 }
 .poem-entry__title a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color 0.25s;
 }
-.poem-entry__title a:hover { color: var(--accent); }
+.poem-entry__title a:hover { color: var(--seal); }
+.poem-entry__title:hover::before { transform: scale(1.35); opacity: 1; }
 .poem-entry__title::before {
   content: "";
   display: inline-block;
-  width: 7px;
-  height: 7px;
-  background: var(--accent);
-  margin-right: 0.7rem;   /* 一枚朱砂小点，代替序号 */
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--seal);
+  opacity: 0.85;
+  margin-right: 0.75rem;
+  vertical-align: 0.3em;
+  transition: transform 0.25s ease, opacity 0.25s ease;
 }
+/* 从目录跳过来的那一首，题名留一点朱砂，读完还记得 */
+.poem-entry:target .poem-entry__title a { color: var(--seal); }
+.poem-entry:target .poem-entry__title::before { transform: scale(1.35); opacity: 1; }
+
 .poem-entry__body {
   font-family: 'LXGW WenKai', "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", "Source Han Serif SC", serif;
   font-size: clamp(1.08rem, 4.6vw, 1.5rem);
@@ -261,77 +455,120 @@ a { color: inherit; }
 
 .poem-entry__meta {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-dim);
-  letter-spacing: 0.2em;
-  margin: 1.2rem 0 0;
+  font-size: 0.7rem;
+  color: var(--ink-3);
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  margin: 1.15rem 0 0;
+}
+
+/* 诗卷末尾的小印：白文朱印，微微歪着才像盖上去的 */
+.poems__seal {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0.6rem auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.04rem;
+  font-size: 0.66rem;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: var(--paper);
+  background: var(--seal);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(246, 241, 230, 0.38);
+  transform: rotate(-5deg);
+  opacity: 0.92;
 }
 
 /* ---------- 关于 ---------- */
-.about p { color: var(--text-dim); max-width: 38rem; margin: 0 0 2rem; }
+.about { text-align: center; }
+.about p {
+  color: var(--ink-2);
+  max-width: 26rem;
+  margin: 0 auto;
+}
 
 /* ---------- 联系 ---------- */
-.contact p { color: var(--text-dim); margin: 0 0 1.2rem; }
+.contact { text-align: center; }
+.contact p { color: var(--ink-2); margin: 0 0 1.5rem; }
 .contact__email {
   font-family: var(--font-mono);
-  font-size: clamp(1rem, 3vw, 1.4rem);
-  color: var(--accent);
+  font-size: clamp(1rem, 3vw, 1.34rem);
+  color: var(--seal);
   letter-spacing: 0.04em;
   text-decoration: none;
-  border-bottom: 1px solid transparent;
+  padding-bottom: 0.18rem;
+  border-bottom: 1px solid var(--seal-soft);
   transition: border-color 0.25s;
 }
-.contact__email:hover { border-color: var(--accent); }
+.contact__email:hover { border-color: var(--seal); }
 
 /* ---------- 悬浮回到目录 ---------- */
 .float-nav {
   position: fixed;
   right: clamp(0.9rem, 4vw, 1.6rem);
-  bottom: clamp(0.9rem, 4vw, 1.6rem);
+  bottom: calc(clamp(0.9rem, 4vw, 1.6rem) + env(safe-area-inset-bottom, 0px));
   z-index: 60;
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
-  padding: 0.5rem 0.95rem;
+  gap: 0.45em;
+  padding: 0.48rem 1rem;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   letter-spacing: 0.12em;
-  color: var(--text-dim);
+  color: var(--ink-3);
   text-decoration: none;
-  background: var(--bg);
+  background: var(--paper);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
   border: 1px solid var(--line);
   border-radius: 999px;
-  box-shadow: 0 2px 14px rgba(43, 42, 38, 0.10);
+  box-shadow: var(--shadow);
   opacity: 0;
   transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 0.3s ease, transform 0.3s ease, color 0.2s;
+  transition: opacity 0.3s ease, transform 0.3s ease, color 0.2s, border-color 0.2s;
 }
 .float-nav.is-on { opacity: 1; transform: none; pointer-events: auto; }
-.float-nav:hover { color: var(--accent); border-color: var(--accent); }
-.float-nav__dot { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; }
+.float-nav:hover { color: var(--seal); border-color: var(--seal); }
+.float-nav__dot { width: 5px; height: 5px; background: var(--seal); border-radius: 50%; }
+.float-nav__label { display: inline-flex; align-items: center; }
 
 /* ---------- 页脚 ---------- */
 .site-footer {
   border-top: 1px solid var(--line);
-  padding: 2rem 0;
+  padding: 2.1rem 0;
   margin-top: var(--gap);
 }
 .site-footer__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1rem 1.6rem;
   flex-wrap: wrap;
+  color: var(--ink-3);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
 }
-.site-footer p { margin: 0; color: var(--text-dim); font-size: 0.82rem; letter-spacing: 0.08em; }
+.site-footer p { margin: 0; }
+.site-footer__count { display: inline-flex; align-items: center; gap: 0.55rem; }
+.site-footer__count::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--seal);
+}
 .site-footer__top {
-  font-size: 0.82rem;
-  letter-spacing: 0.14em;
-  color: var(--text-dim);
+  color: var(--ink-3);
   text-decoration: none;
+  transition: color 0.2s;
 }
-.site-footer__top:hover { color: var(--accent); }
+.site-footer__top:hover { color: var(--seal); }
 
 /* ---------- 入场动效：只淡入，不位移（水墨不跳） ----------
    隐藏只在 html.js 下生效：脚本被拦/404 时页面照常可读 */
@@ -344,6 +581,7 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .reveal { opacity: 1; transition: none; }
+  .site-header::after { transition: none; }
 }
 
 /* ---------- 响应式 ---------- */
@@ -354,15 +592,45 @@ a { color: inherit; }
   .poem-entry__body { letter-spacing: 0.05em; line-height: 2.15; }
   .poems__list { gap: 2.2rem; }
 
+  .poems__index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.1rem 1rem;
+    margin-bottom: 2.9rem;
+  }
+  .poems__index a { font-size: 0.88rem; padding: 0.28rem 0; }
+
+  .section__title::before,
+  .section__title::after { flex-basis: 2.4rem; }
+
+  /* 手机上正文左右只剩三十来像素，悬浮药丸会压住诗句尾字：
+     改成贴在右页边的一枚小书签，竖排两个字 */
+  .float-nav {
+    right: 2px;
+    bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
+    width: 30px;
+    padding: 0.72rem 0.24rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 6px 0 0 6px;
+    border-right: 0;
+    box-shadow: -8px 8px 20px -16px rgba(0, 0, 0, 0.55);
+  }
+  .float-nav__dot { display: none; }
+  .float-nav__label { flex-direction: column; font-size: 0.68rem; line-height: 1.25; letter-spacing: 0; }
+
+  .site-footer__inner { justify-content: center; text-align: center; }
+  .site-footer__top { width: 100%; }
+
   .nav__menu {
     position: absolute;
-    top: 56px;
+    top: 60px;
     left: 0;
     right: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    background: var(--bg);
+    background: var(--paper);
     border-bottom: 1px solid var(--line);
     padding: 0.4rem 3rem 1.4rem;
     transform: scaleY(0);
@@ -376,4 +644,37 @@ a { color: inherit; }
   }
   .nav__menu li { padding: 0.8rem 0; border-top: 1px solid var(--line); }
   .nav__menu li:first-child { border-top: 0; }
+  .nav__link::after { display: none; }
+}
+
+/* 320px 的老小屏：字号再收一点，十六字一行才不会折 */
+@media (max-width: 340px) {
+  .poem-entry__body { font-size: 1rem; letter-spacing: 0.04em; }
+  .poem-entry--short .poem-entry__body { font-size: 1.02rem; letter-spacing: 0.06em; }
+}
+
+@media (max-width: 380px) {
+  .hero__tagline { font-size: 0.92rem; }
+  .poems__index a { font-size: 0.84rem; }
+  .poems__index a::before { font-size: 0.58rem; }
+}
+
+/* ---------- 打印：一册小诗集 ---------- */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .site-header,
+  .float-nav,
+  .theme-toggle,
+  .nav__toggle,
+  .hero__cta,
+  .poems__index,
+  .skip-link { display: none !important; }
+  .js .reveal { opacity: 1 !important; }
+  .hero { padding-top: 0; }
+  .poem-entry { break-inside: avoid; }
+  .poem-entry + .poem-entry::before { background: #999; }
+  .poem-entry__meta { color: #666; }
 }
