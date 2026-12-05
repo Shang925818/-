@@ -352,42 +352,39 @@ button:focus-visible {
   vertical-align: 0.35em;
 }
 
-/* ---------- 诗题目录：排成一张小小的书目录 ---------- */
+/* ---------- 诗题目录：像一页手抄的篇目，不必编号 ---------- */
 .poems__index {
-  counter-reset: poem;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.1rem 1.4rem;
-  max-width: 33rem;
-  margin: 0 auto 3.6rem;
-  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.5rem;
+  max-width: 24rem;
+  margin: 0 auto 1.5rem;
+  padding: 0 0 1.5rem;
+  position: relative;
+}
+/* 篇目收尾的一根细线，和诗与诗之间那根一样 */
+.poems__index::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2.8rem;
+  height: 1px;
+  margin-left: -1.4rem;
+  background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
 }
 .poems__index a {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.3rem 0;
-  font-size: 0.9rem;
-  line-height: 1.7;
-  letter-spacing: 0.06em;
+  display: inline-block;
+  padding: 0.16rem 0;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
   color: var(--ink-2);
   text-decoration: none;
   transition: color 0.22s;
 }
-.poems__index a::before {
-  counter-increment: poem;
-  content: counter(poem, decimal-leading-zero);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
-  opacity: 0.8;
-  transition: color 0.22s, opacity 0.22s;
-}
 .poems__index a:hover,
 .poems__index a:focus-visible { color: var(--seal); }
-.poems__index a:hover::before,
-.poems__index a:focus-visible::before { color: var(--seal); opacity: 1; }
 
 /* ---------- 日常诗集：全页重心 ---------- */
 .poems__list {
@@ -593,11 +590,11 @@ button:focus-visible {
   .poems__list { gap: 2.2rem; }
 
   .poems__index {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.1rem 1rem;
-    margin-bottom: 2.9rem;
+    max-width: 21rem;
+    gap: 0.4rem 1.2rem;
+    margin-bottom: 1.2rem;
   }
-  .poems__index a { font-size: 0.88rem; padding: 0.28rem 0; }
+  .poems__index a { font-size: 0.9rem; padding: 0.12rem 0; }
 
   .section__title::before,
   .section__title::after { flex-basis: 2.4rem; }
@@ -655,8 +652,7 @@ button:focus-visible {
 
 @media (max-width: 380px) {
   .hero__tagline { font-size: 0.92rem; }
-  .poems__index a { font-size: 0.84rem; }
-  .poems__index a::before { font-size: 0.58rem; }
+  .poems__index a { font-size: 0.86rem; }
 }
 
 /* ---------- 打印：一册小诗集 ---------- */

@@ -13,7 +13,7 @@
 ├── styles.css          全部样式，宣纸 + 墨 + 一点朱砂
 ├── script.js           手机菜单、滚动淡入、日夜切换、阅读进度、诗数统计
 ├── fonts.css           自托管字体声明（按本页用字裁剪过）
-├── fonts/              40 个字体分片，共约 270 KB，另有 OFL.txt
+├── fonts/              40 个字体分片，共约 165 KB，另有 OFL.txt
 ├── robots.txt
 └── tools/
     └── rebuild-fonts.py  加了新诗之后补字用
@@ -60,7 +60,7 @@ git push
 三件事别忘：
 
 1. `id` 和 `href="#..."` 要一致，而且不能用空格；同名的话后面加 `-二`。
-2. 顶部 `<nav class="poems__index">` 里补一行 `<a href="#题目">题目</a>`。序号是 CSS 自动排的，不用手写。
+2. 顶部 `<nav class="poems__index">` 里补一行 `<a href="#题目">题目</a>`，不然目录里看不到。目录不编号，题名自己换行。
 3. **诗句一行一个 `<span class="line">`**，不要用 `<br>`，也不要把两句写在一行里。
 
 五言/短句给 `<article>` 多加一个 `poem-entry--short` 类，字号和字距会宽一点，不会折行。
