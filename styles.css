@@ -288,8 +288,10 @@ button:focus-visible {
 
 .hero__tagline {
   color: var(--ink-2);
-  font-size: 0.96rem;
+  font-size: 1.04rem;
   line-height: 2;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
   max-width: 26rem;
   margin: 0 auto 2.4rem;
 }
@@ -352,15 +354,48 @@ button:focus-visible {
   vertical-align: 0.35em;
 }
 
-/* ---------- 诗题目录：像一页手抄的篇目，不必编号 ---------- */
+/* ---------- 诗题目录：收起时一行，展开是一页手抄篇目 ---------- */
+.poems__toc {
+  max-width: 24rem;
+  margin: 0 auto 2.4rem;
+  text-align: center;
+}
+.poems__toc-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  color: var(--ink-3);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: color 0.22s;
+}
+.poems__toc-summary::-webkit-details-marker { display: none; }
+.poems__toc-summary:hover { color: var(--seal); }
+.poems__toc-chev {
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 0.3s ease;
+}
+.poems__toc[open] .poems__toc-chev { transform: rotate(225deg) translate(-1px, -1px); }
+.poems__toc[open] .poems__index { margin-top: 1.5rem; }
+
 .poems__index {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.4rem 1.5rem;
   max-width: 24rem;
-  margin: 0 auto 1.5rem;
-  padding: 0 0 1.5rem;
+  margin: 0 auto;
+  padding: 0 0 1.2rem;
   position: relative;
 }
 /* 篇目收尾的一根细线，和诗与诗之间那根一样 */
@@ -589,10 +624,10 @@ button:focus-visible {
   .poem-entry__body { letter-spacing: 0.05em; line-height: 2.15; }
   .poems__list { gap: 2.2rem; }
 
+  .poems__toc { max-width: 21rem; margin-bottom: 2.2rem; }
   .poems__index {
     max-width: 21rem;
     gap: 0.4rem 1.2rem;
-    margin-bottom: 1.2rem;
   }
   .poems__index a { font-size: 0.9rem; padding: 0.12rem 0; }
 
