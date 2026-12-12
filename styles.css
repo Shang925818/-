@@ -744,3 +744,278 @@ button:focus-visible {
   .poem-entry + .poem-entry::before { background: #999; }
   .poem-entry__meta { color: #666; }
 }
+
+/* ============================================================
+   寻诗 / 题诗 —— 从新版自留地搬过来的两件事
+   ============================================================ */
+
+/* 体裁与搜索：只在标题下占两小行，不抢诗 */
+.poems__tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.95rem;
+  margin: 0 auto 1.7rem;
+}
+
+.poems__genres {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 1.05rem;
+}
+.genre {
+  padding: 0.1rem 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.genre:hover { color: var(--seal); }
+.genre.is-on { color: var(--seal); border-bottom-color: var(--seal); }
+.genre:focus-visible { outline: 1px solid var(--seal); outline-offset: 3px; }
+
+.poems__search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(15rem, 100%);
+  padding: 0.22rem 0.1rem;
+  border-bottom: 1px solid var(--line);
+  transition: border-color 0.25s;
+}
+.poems__search:focus-within { border-bottom-color: var(--seal); }
+.poems__search-ico {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.poems__search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.1rem 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  outline: none;
+}
+.poems__search input::placeholder { color: var(--ink-3); opacity: 0.85; }
+.poems__search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+.poems__found {
+  margin: 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+}
+.poems__none {
+  margin: 1.6rem 0 2rem;
+  text-align: center;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+/* 过滤时把卷尾印收起来，免得像「全部到此为止」 */
+body.is-filtering .poems__sign { display: none; }
+
+/* 本地草稿：题名旁一枚小朱印，删除藏在题注里 */
+.draft-tag {
+  display: inline-block;
+  margin-right: 0.65rem;
+  padding: 0 0.28em;
+  font-size: 0.6rem;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  color: var(--seal);
+  border: 1px solid var(--seal);
+  border-radius: 2px;
+  vertical-align: 0.2em;
+}
+.draft-del {
+  margin-left: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.72rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.draft-del:hover { color: var(--seal); }
+
+/* 题诗：一张纸，盖在宣纸上 */
+.compose[hidden] { display: none; }
+.compose {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+}
+.compose__veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 22, 18, 0.46);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.compose__sheet {
+  position: relative;
+  width: min(26rem, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 1.5rem 1.4rem 1.2rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.65);
+}
+.compose__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.1rem;
+}
+.compose__head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+}
+.compose__close {
+  padding: 0.1rem 0.4rem;
+  border: 0;
+  background: none;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.compose__close:hover { color: var(--seal); }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.85rem;
+}
+.field > span {
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.field textarea {
+  min-height: 8.2rem;
+  line-height: 1.95;
+  resize: vertical;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus { border-color: var(--seal); }
+
+.compose__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+.compose__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+.compose__submit {
+  padding: 0.55rem 1.35rem;
+  border: 0;
+  border-radius: 2px;
+  background: var(--seal);
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.9rem;
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+  cursor: pointer;
+}
+.compose__submit:hover { opacity: 0.92; }
+.compose__export {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.74rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.compose__export:hover { color: var(--seal); }
+.compose__hint {
+  margin: 0.7rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.7;
+  color: var(--ink-3);
+}
+body.is-locked { overflow: hidden; }
+
+/* 导航里的「题诗」：按钮长成链接的样子 */
+.nav__write {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+.nav__write::after { right: 0.18em; }
+
+@media (max-width: 720px) {
+  .poems__tools { gap: 0.8rem; margin-bottom: 1.5rem; }
+  .genre { font-size: 0.82rem; }
+  .compose__sheet { padding: 1.3rem 1.1rem 1rem; }
+}
+
+@media print {
+  .poems__tools,
+  .compose,
+  .draft-del { display: none !important; }
+}
+
+.draft-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}

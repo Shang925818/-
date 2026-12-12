@@ -241,3 +241,300 @@
     });
   }
 })();
+
+/* ============================================================
+   寻诗 / 题诗 —— 从新版「自留地」搬来的两件事
+   体裁筛选、关键词搜索、本地草稿（localStorage）
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var list = document.querySelector(".poems__list");
+  if (!list) return;
+
+  var toc = document.querySelector(".poems__toc");
+  var search = document.getElementById("poemSearch");
+  var found = document.getElementById("poemsFound");
+  var none = document.querySelector(".poems__none");
+  var workCount = document.getElementById("workCount");
+  var compose = document.getElementById("compose");
+  var form = document.getElementById("composeForm");
+  var exportBtn = document.getElementById("exportDrafts");
+  var hint = compose ? compose.querySelector(".compose__hint") : null;
+
+  var KEY = "shiye-drafts";
+  var drafts = [];
+  var entries = [];
+  var publicTotal = 0;
+  var state = { genre: "全部", q: "" };
+  var lastOpener = null;
+
+  /* ---------- 存取 ---------- */
+  function readDrafts() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+  function saveDrafts() {
+    try { localStorage.setItem(KEY, JSON.stringify(drafts)); } catch (e) {}
+  }
+  function todayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  /* ---------- 索引 ---------- */
+  function genreOf(el) {
+    var meta = el.querySelector(".poem-entry__meta");
+    if (!meta) return "";
+    return (meta.textContent.split("·")[0] || "").trim();
+  }
+
+  function buildEntries() {
+    entries = [];
+    publicTotal = 0;
+    Array.prototype.forEach.call(list.querySelectorAll(".poem-entry"), function (el) {
+      var titleEl = el.querySelector(".poem-entry__title a");
+      var bodyEl = el.querySelector(".poem-entry__body");
+      entries.push({
+        el: el,
+        title: titleEl ? titleEl.textContent.trim() : "",
+        text: bodyEl ? bodyEl.textContent : "",
+        genre: genreOf(el),
+        draft: el.classList.contains("poem-entry--draft")
+      });
+      if (!el.classList.contains("poem-entry--draft")) publicTotal++;
+    });
+    if (workCount && !state.q && state.genre === "全部") {
+      workCount.textContent = String(publicTotal);
+    }
+  }
+
+  /* ---------- 草稿渲染 ---------- */
+  function draftArticle(d) {
+    var art = document.createElement("article");
+    art.className = "poem-entry poem-entry--draft in";
+    art.id = "draft-" + d.id;
+
+    var h = document.createElement("h3");
+    h.className = "poem-entry__title";
+    var tag = document.createElement("span");
+    tag.className = "draft-tag";
+    tag.textContent = "本地";
+    var a = document.createElement("a");
+    a.href = "#draft-" + d.id;
+    a.textContent = d.title;
+    h.appendChild(tag);
+    h.appendChild(a);
+
+    var p = document.createElement("p");
+    p.className = "poem-entry__body";
+    String(d.body || "").split(/\r?\n/).forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      var sp = document.createElement("span");
+      sp.className = "line";
+      sp.textContent = line;
+      p.appendChild(sp);
+    });
+
+    var meta = document.createElement("p");
+    meta.className = "poem-entry__meta";
+    meta.textContent = (d.genre || "七言") + " · 本地 · " + String(d.date || "").replace(/-/g, ".");
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "draft-del";
+    del.textContent = "删除";
+    del.setAttribute("data-del", d.id);
+    meta.appendChild(del);
+
+    art.appendChild(h);
+    art.appendChild(p);
+    art.appendChild(meta);
+
+    if (d.note) {
+      var note = document.createElement("p");
+      note.className = "draft-note";
+      note.textContent = "—— " + d.note;
+      art.appendChild(note);
+    }
+    return art;
+  }
+
+  function renderDrafts() {
+    Array.prototype.forEach.call(list.querySelectorAll(".poem-entry--draft"), function (el) { el.remove(); });
+    if (drafts.length) {
+      var frag = document.createDocumentFragment();
+      drafts.forEach(function (d) { frag.appendChild(draftArticle(d)); });
+      list.insertBefore(frag, list.firstElementChild);
+    }
+    buildEntries();
+    applyFilter();
+  }
+
+  /* ---------- 筛选 ---------- */
+  function applyFilter() {
+    var q = state.q.trim().toLowerCase();
+    var on = q !== "" || state.genre !== "全部";
+    var shown = 0;
+
+    entries.forEach(function (it) {
+      var okGenre = state.genre === "全部" || it.genre === state.genre;
+      var okText = !q || (it.title + " " + it.text).toLowerCase().indexOf(q) > -1;
+      var ok = okGenre && okText;
+      it.el.hidden = !ok;
+      if (ok) shown++;
+    });
+
+    document.body.classList.toggle("is-filtering", on);
+    if (toc) toc.hidden = on;
+    if (none) none.hidden = !(on && shown === 0);
+    if (found) {
+      found.hidden = !on;
+      found.textContent = on ? "找到 " + shown + " 首" : "";
+    }
+    if (workCount && !on) workCount.textContent = String(publicTotal);
+  }
+
+  if (search) {
+    var timer = null;
+    search.addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        state.q = search.value;
+        applyFilter();
+      }, 120);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".genre"), function (btn) {
+    btn.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".genre"), function (b) {
+        b.classList.toggle("is-on", b === btn);
+      });
+      state.genre = btn.getAttribute("data-genre") || "全部";
+      applyFilter();
+    });
+  });
+
+  /* ---------- 删草稿 ---------- */
+  list.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-del]");
+    if (!btn) return;
+    if (!confirm("删掉这首本地草稿？删了就找不回来了。")) return;
+    var id = btn.getAttribute("data-del");
+    drafts = drafts.filter(function (d) { return d.id !== id; });
+    saveDrafts();
+    renderDrafts();
+  });
+
+  /* ---------- 题诗弹窗 ---------- */
+  function openCompose(opener) {
+    if (!compose) return;
+    lastOpener = opener || null;
+    compose.hidden = false;
+    document.body.classList.add("is-locked");
+    if (form && form.elements.date && !form.elements.date.value) {
+      form.elements.date.value = todayISO();
+    }
+    window.setTimeout(function () {
+      if (form && form.elements.title) form.elements.title.focus();
+    }, 30);
+  }
+
+  function closeCompose() {
+    if (!compose) return;
+    compose.hidden = true;
+    document.body.classList.remove("is-locked");
+    if (lastOpener && lastOpener.focus) lastOpener.focus();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-open-compose]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var navToggle = document.getElementById("navToggle");
+      if (navToggle && navToggle.getAttribute("aria-expanded") === "true") navToggle.click();
+      openCompose(btn);
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-close-compose]"), function (el) {
+    el.addEventListener("click", closeCompose);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (compose && !compose.hidden) { closeCompose(); return; }
+    if (search && document.activeElement === search && search.value) {
+      search.value = "";
+      state.q = "";
+      applyFilter();
+    }
+  });
+
+  if (form) {
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var data = new FormData(form);
+      var title = String(data.get("title") || "").trim();
+      var body = String(data.get("body") || "").trim();
+      if (!title || !body) return;
+
+      drafts.unshift({
+        id: String(Date.now()),
+        title: title,
+        genre: String(data.get("genre") || "七言"),
+        date: String(data.get("date") || todayISO()),
+        body: body,
+        note: String(data.get("note") || "").trim()
+      });
+      saveDrafts();
+
+      var newId = drafts[0].id;
+      form.reset();
+      if (form.elements.date) form.elements.date.value = todayISO();
+      closeCompose();
+      renderDrafts();
+
+      var el = document.getElementById("draft-" + newId);
+      if (el) {
+        window.setTimeout(function () {
+          el.scrollIntoView({ behavior: prefersReduce() ? "auto" : "smooth", block: "center" });
+        }, 80);
+      }
+    });
+  }
+
+  function prefersReduce() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  if (exportBtn) {
+    exportBtn.addEventListener("click", function () {
+      if (!drafts.length) {
+        if (hint) hint.textContent = "还没有本地草稿，先收录一首吧。";
+        return;
+      }
+      var blob = new Blob([JSON.stringify(drafts, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "十页-本地草稿.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+  drafts = readDrafts();
+  if (drafts.length) {
+    renderDrafts();
+  } else {
+    buildEntries();
+    applyFilter();
+  }
+})();
