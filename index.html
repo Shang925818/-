@@ -33,8 +33,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%239c3a30'/%3E%3Crect x='29' y='14' width='6' height='36' fill='%23f6f1e6'/%3E%3Crect x='14' y='29' width='36' height='6' fill='%23f6f1e6'/%3E%3C/svg%3E" />
 
   <!-- LXGW 文楷（SIL OFL 1.1）：自托管，只保留本页用到的字，约 165 KB -->
-  <link rel="stylesheet" href="fonts.css?v=20261213e" />
-  <link rel="stylesheet" href="styles.css?v=20261213e" />
+  <link rel="stylesheet" href="fonts.css?v=20261213f" />
+  <link rel="stylesheet" href="styles.css?v=20261213f" />
 </head>
 <body>
   <a class="skip-link" href="#work">看作品</a>
@@ -49,6 +49,7 @@
         <li><a class="nav__link" href="#work">作品</a></li>
         <li><a class="nav__link" href="#about">关于</a></li>
         <li><button class="nav__link nav__write" type="button" data-open-compose>题诗</button></li>
+        <li><button class="nav__link nav__write" type="button" id="manageToggle" aria-pressed="false">管理</button></li>
       </ul>
 
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="夜间模式" aria-pressed="false">
@@ -102,7 +103,6 @@
           <input id="poemSearch" type="search" placeholder="寻一句诗…" aria-label="搜索诗题或诗句" autocomplete="off" />
         </label>
         <p class="poems__found" id="poemsFound" aria-live="polite" hidden></p>
-        <button type="button" class="poems__manage" id="manageToggle" hidden>管理</button>
       </div>
 
       <!-- 诗题目录：默认收起，点一下展开 -->
@@ -532,13 +532,7 @@
       <div class="compose__row">
         <label class="field">
           <span>体裁</span>
-          <select name="genre">
-            <option>五言</option>
-            <option>七言</option>
-            <option>词</option>
-            <option>自度曲</option>
-            <option value="__custom">其他…</option>
-          </select>
+          <input name="genre" list="genreList" maxlength="8" placeholder="五言、七言、词…" value="七言" />
         </label>
         <label class="field">
           <span>日子</span>
@@ -546,10 +540,12 @@
         </label>
       </div>
 
-      <label class="field" id="customGenreField" hidden>
-        <span>体裁名</span>
-        <input name="customGenre" maxlength="8" placeholder="例如：五古、小令" />
-      </label>
+      <datalist id="genreList">
+        <option>五言</option>
+        <option>七言</option>
+        <option>词</option>
+        <option>自度曲</option>
+      </datalist>
 
       <label class="field">
         <span>正文</span>
@@ -621,6 +617,6 @@
     </form>
   </div>
 
-  <script src="script.js?v=20261213e"></script>
+  <script src="script.js?v=20261213f"></script>
 </body>
 </html>

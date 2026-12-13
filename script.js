@@ -278,40 +278,17 @@
   var lastOpener = null;
   var BASE_GENRES = ["五言", "七言", "词", "自度曲"];
   var genreSel = form ? form.elements.genre : null;
-  var customField = document.getElementById("customGenreField");
-  var customInput = form ? form.elements.customGenre : null;
   var editingId = null;
 
   function chosenGenre() {
     if (!genreSel) return "七言";
-    if (genreSel.value !== "__custom") return genreSel.value;
-    var v = customInput ? customInput.value.trim() : "";
-    return v || "";
+    var v = (genreSel.value || "").trim();
+    return v || "七言";
   }
 
   function setGenre(g) {
-    if (!genreSel) return;
-    if (BASE_GENRES.indexOf(g) > -1) {
-      genreSel.value = g;
-      if (customField) customField.hidden = true;
-    } else {
-      genreSel.value = "__custom";
-      if (customField) customField.hidden = false;
-      if (customInput) customInput.value = g || "";
-    }
+    if (genreSel) genreSel.value = g || "七言";
   }
-
-  function syncCustomField() {
-    if (!genreSel) return;
-    var custom = genreSel.value === "__custom";
-    if (customField) customField.hidden = !custom;
-    if (customInput) {
-      customInput.required = custom;
-      if (!custom) customInput.value = "";
-    }
-  }
-
-  if (genreSel) genreSel.addEventListener("change", syncCustomField);
 
   /* ---------- 存取 ---------- */
   function readDrafts() {
@@ -516,7 +493,6 @@
     lastOpener = opener || null;
     compose.hidden = false;
     document.body.classList.add("is-locked");
-    if (typeof syncCustomField === "function") syncCustomField();
     if (form && form.elements.date && !form.elements.date.value) {
       form.elements.date.value = todayISO();
     }
@@ -568,7 +544,6 @@
       var body = String(data.get("body") || "").trim();
       var genre = chosenGenre();
       if (!title || !body) return;
-      if (!genre) { if (customInput) customInput.focus(); return; }
 
       var entry = {
         id: editingId || String(Date.now()),
@@ -594,7 +569,6 @@
       if (heading) heading.textContent = "题诗";
       form.reset();
       if (form.elements.date) form.elements.date.value = todayISO();
-      syncCustomField();
       closeCompose();
       renderDrafts();
 
@@ -668,6 +642,7 @@
   var pending = null;
   var lastFocus = null;
   var editingPublished = null;
+  var configOnly = false;
 
   /* ---------- 配置 ---------- */
   function loadCfg() {
@@ -695,9 +670,33 @@
   }
 
   /* ---------- 打开 / 关闭 ---------- */
+  function openConfig() {
+    pending = null;
+    configOnly = true;
+    lastFocus = null;
+    var title = document.getElementById("publishTitle");
+    if (title) title.textContent = "发布设置";
+    summary.textContent = "填一次仓库和 Token，之后改删线上诗都从这里走；Token 只存本机。";
+    var cfg = loadCfg();
+    repoEl.value = cfg.repo || inferRepo();
+    branchEl.value = cfg.branch || "main";
+    tokenEl.value = cfg.token || "";
+    if (goBtn) goBtn.textContent = "保存";
+    if (dlBtn) dlBtn.hidden = true;
+    setStatus("");
+    modal.hidden = false;
+    document.body.classList.add("is-locked");
+    window.setTimeout(function () { tokenEl.focus(); }, 30);
+  }
+
   function openPublish(data, opener) {
+    configOnly = false;
     pending = data;
     lastFocus = opener || null;
+    var title = document.getElementById("publishTitle");
+    if (title) title.textContent = "发布到网站";
+    if (dlBtn) dlBtn.hidden = false;
+    if (goBtn) goBtn.textContent = "发布";
     summary.textContent = "《" + data.title + "》 · " + (data.genre || "七言") +
       (data.mode === "edit" ? " · 将替换线上这首" : " · 将写进线上诗集");
 
@@ -718,6 +717,7 @@
   function closePublish() {
     modal.hidden = true;
     pending = null;
+    configOnly = false;
     if (!compose || compose.hidden) document.body.classList.remove("is-locked");
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
@@ -737,10 +737,7 @@
       var f = document.getElementById("composeForm");
       if (!f.reportValidity()) return;
       var data = new FormData(f);
-      var sel = f.elements.genre ? f.elements.genre.value : "七言";
-      var genre = sel === "__custom"
-        ? String((f.elements.customGenre && f.elements.customGenre.value || "").trim())
-        : sel;
+      var genre = String((f.elements.genre && f.elements.genre.value || "").trim()) || "七言";
       openPublish({
         title: String(data.get("title") || "").trim(),
         genre: genre || "七言",
@@ -909,6 +906,12 @@
   var done = false;
 
   async function publish() {
+    if (configOnly) {
+      saveCfg();
+      closePublish();
+      toast(hasToken() ? "设置已保存。" : "保存了，但还没填 Token。");
+      return;
+    }
     if (done) return;
     var repo = repoEl.value.trim();
     var branch = branchEl.value.trim() || "main";
@@ -1040,8 +1043,7 @@
 
   function refreshManage() {
     if (!manageBtn) return;
-    var cfg = loadCfg();
-    manageBtn.hidden = !(cfg.token || "");
+    manageBtn.setAttribute("aria-pressed", document.body.classList.contains("is-managing") ? "true" : "false");
   }
 
   function ensureManageButtons() {
@@ -1071,17 +1073,7 @@
 
   function setGenreField(g) {
     var cform = document.getElementById("composeForm");
-    if (!cform || !cform.elements.genre) return;
-    var base = ["五言", "七言", "词", "自度曲"];
-    var field = document.getElementById("customGenreField");
-    if (base.indexOf(g) > -1) {
-      cform.elements.genre.value = g;
-      if (field) field.hidden = true;
-    } else {
-      cform.elements.genre.value = "__custom";
-      if (field) field.hidden = false;
-      if (cform.elements.customGenre) cform.elements.customGenre.value = g || "";
-    }
+    if (cform && cform.elements.genre) cform.elements.genre.value = g || "七言";
   }
 
   function resetComposeMode() {
@@ -1165,19 +1157,37 @@
     }
   }
 
+  function hasToken() {
+    var cfg = loadCfg();
+    return !!(cfg.token || "");
+  }
+
   if (manageBtn) {
     manageBtn.addEventListener("click", function () {
+      var navToggle = document.getElementById("navToggle");
+      if (navToggle && navToggle.getAttribute("aria-expanded") === "true") navToggle.click();
       var on = document.body.classList.toggle("is-managing");
       manageBtn.textContent = on ? "完成" : "管理";
-      if (on) ensureManageButtons();
+      manageBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on) {
+        ensureManageButtons();
+        if (!hasToken()) toast("改删线上诗要先填 GitHub Token，点「改」或「删」会引导你填。");
+      }
     });
   }
 
   document.addEventListener("click", function (e) {
     var eb = e.target.closest("[data-editpub]");
-    if (eb) { editPublished(eb.getAttribute("data-editpub")); return; }
+    if (eb) {
+      if (!hasToken()) { toast("先在发布设置里填 GitHub Token。"); openConfig(); return; }
+      editPublished(eb.getAttribute("data-editpub"));
+      return;
+    }
     var db = e.target.closest("[data-delpub]");
-    if (db) { removePublished(db.getAttribute("data-delpub")); }
+    if (db) {
+      if (!hasToken()) { toast("先在发布设置里填 GitHub Token。"); openConfig(); return; }
+      removePublished(db.getAttribute("data-delpub"));
+    }
   });
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-open-compose]"), function (btn) {
