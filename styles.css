@@ -954,7 +954,8 @@ body.is-filtering .poems__sign { display: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.7rem 1rem;
   margin-top: 0.5rem;
 }
 .compose__submit {
@@ -1135,4 +1136,4 @@ body.is-locked { overflow: hidden; }
   .publish__actions { justify-content: center; }
 }
 
-.publish__hint a { color: var(--seal); text-underline-offset: 0.2em; }
+.publish__hint a { color: var(--seal); text-underline-offset: 0.2em; white-space: nowrap; }
