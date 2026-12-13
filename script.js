@@ -344,6 +344,13 @@
     var meta = document.createElement("p");
     meta.className = "poem-entry__meta";
     meta.textContent = (d.genre || "七言") + " · 本地 · " + String(d.date || "").replace(/-/g, ".");
+    var pub = document.createElement("button");
+    pub.type = "button";
+    pub.className = "draft-pub";
+    pub.textContent = "发布";
+    pub.setAttribute("data-publish", d.id);
+    meta.appendChild(pub);
+
     var del = document.createElement("button");
     del.type = "button";
     del.className = "draft-del";
@@ -466,6 +473,8 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    var pub = document.getElementById("publish");
+    if (pub && !pub.hidden) return;   // 发布层自己处理
     if (compose && !compose.hidden) { closeCompose(); return; }
     if (search && document.activeElement === search && search.value) {
       search.value = "";
@@ -530,6 +539,11 @@
   }
 
   /* ---------- 启动 ---------- */
+  window.addEventListener("shiye:drafts-changed", function () {
+    drafts = readDrafts();
+    renderDrafts();
+  });
+
   drafts = readDrafts();
   if (drafts.length) {
     renderDrafts();
@@ -537,4 +551,330 @@
     buildEntries();
     applyFilter();
   }
+})();
+
+/* ============================================================
+   发布：把一首诗写进 GitHub 仓库的 index.html
+   两条路：有 token 直接提交；没有就下载改好的 index.html 自己传
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var modal = document.getElementById("publish");
+  if (!modal) return;
+
+  var form = document.getElementById("publishForm");
+  var summary = document.getElementById("publishSummary");
+  var repoEl = document.getElementById("pubRepo");
+  var branchEl = document.getElementById("pubBranch");
+  var tokenEl = document.getElementById("pubToken");
+  var rememberEl = document.getElementById("pubRemember");
+  var statusEl = document.getElementById("publishStatus");
+  var goBtn = document.getElementById("publishGo");
+  var dlBtn = document.getElementById("publishDownload");
+  var compose = document.getElementById("compose");
+  var CFG = "shiye-publish";
+  var pending = null;
+  var lastFocus = null;
+
+  /* ---------- 配置 ---------- */
+  function loadCfg() {
+    try { return JSON.parse(localStorage.getItem(CFG) || "{}"); } catch (e) { return {}; }
+  }
+  function saveCfg() {
+    var cfg = {
+      repo: repoEl.value.trim(),
+      branch: branchEl.value.trim() || "main",
+      token: rememberEl.checked ? tokenEl.value.trim() : ""
+    };
+    try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {}
+  }
+  function inferRepo() {
+    var host = location.hostname;
+    var parts = location.pathname.split("/").filter(Boolean);
+    if (/\.github\.io$/.test(host)) return host.split(".")[0] + "/" + (parts[0] || "");
+    return "Shang925818/-";
+  }
+
+  function setStatus(text, ok) {
+    statusEl.textContent = text || "";
+    statusEl.classList.toggle("is-ok", !!ok);
+  }
+
+  /* ---------- 打开 / 关闭 ---------- */
+  function openPublish(data, opener) {
+    pending = data;
+    lastFocus = opener || null;
+    summary.textContent = "《" + data.title + "》 · " + (data.genre || "七言") + " · 将写进线上诗集";
+
+    var cfg = loadCfg();
+    repoEl.value = cfg.repo || inferRepo();
+    branchEl.value = cfg.branch || "main";
+    tokenEl.value = cfg.token || "";
+    setStatus("");
+    modal.hidden = false;
+    document.body.classList.add("is-locked");
+
+    window.setTimeout(function () {
+      if (tokenEl.value) goBtn.focus();
+      else tokenEl.focus();
+    }, 30);
+  }
+
+  function closePublish() {
+    modal.hidden = true;
+    pending = null;
+    if (!compose || compose.hidden) document.body.classList.remove("is-locked");
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-close-publish]"), function (el) {
+    el.addEventListener("click", closePublish);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !modal.hidden) closePublish();
+  });
+
+  /* ---------- 入口 ---------- */
+  var openBtn = document.getElementById("openPublish");
+  if (openBtn) {
+    openBtn.addEventListener("click", function () {
+      var f = document.getElementById("composeForm");
+      if (!f.reportValidity()) return;
+      var data = new FormData(f);
+      openPublish({
+        title: String(data.get("title") || "").trim(),
+        genre: String(data.get("genre") || "七言"),
+        body: String(data.get("body") || "").trim(),
+        note: String(data.get("note") || "").trim(),
+        from: "compose"
+      }, openBtn);
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-publish]");
+    if (!btn) return;
+    var id = btn.getAttribute("data-publish");
+    var drafts = [];
+    try { drafts = JSON.parse(localStorage.getItem("shiye-drafts") || "[]"); } catch (err) { drafts = []; }
+    var d = drafts.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    openPublish({
+      title: d.title,
+      genre: d.genre,
+      body: d.body,
+      note: d.note,
+      draftId: d.id,
+      from: "draft"
+    }, btn);
+  });
+
+  /* ---------- 生成 HTML ---------- */
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  var CN = ["二", "三", "四", "五", "六", "七", "八", "九", "十"];
+
+  function uniqueId(html, title) {
+    var base = String(title || "无题").replace(/[\s#?]+/g, "-").replace(/[^\w\u4e00-\u9fa5-]/g, "");
+    if (!base) base = "无题";
+    if (html.indexOf('id="' + base + '"') === -1) return base;
+    for (var i = 0; i < CN.length; i++) {
+      if (html.indexOf('id="' + base + "-" + CN[i] + '"') === -1) return base + "-" + CN[i];
+    }
+    return base + "-" + Date.now();
+  }
+
+  function articleHTML(id, d) {
+    var lines = String(d.body || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var inner = lines.map(function (l) {
+      return '            <span class="line">' + esc(l) + "</span>";
+    }).join("\n");
+    var cls = "poem-entry" + (d.genre === "五言" ? " poem-entry--short" : "") + " reveal";
+    return '        <article id="' + id + '" class="' + cls + '">\n' +
+      '          <h3 class="poem-entry__title"><a href="#' + id + '">' + esc(d.title) + "</a></h3>\n" +
+      '          <p class="poem-entry__body">\n' + inner + "\n          </p>\n" +
+      '          <p class="poem-entry__meta">' + esc(d.genre || "七言") + " · 新吟</p>\n" +
+      "        </article>\n";
+  }
+
+  function patchHTML(html, d) {
+    var id = uniqueId(html, d.title);
+    var art = articleHTML(id, d);
+
+    var markers = [
+      "        <!-- 再加一首",
+      "      <p class=\"poems__none\""
+    ];
+    var at = -1;
+    for (var i = 0; i < markers.length; i++) {
+      at = html.indexOf(markers[i]);
+      if (at !== -1) break;
+    }
+    if (at === -1) throw new Error("没找到放诗的位置，页面结构可能改过了。");
+    html = html.slice(0, at) + art + "\n" + html.slice(at);
+
+    var idx = html.indexOf('aria-label="诗题目录"');
+    if (idx === -1) throw new Error("没找到目录，页面结构可能改过了。");
+    var navEnd = html.indexOf("</nav>", idx);
+    if (navEnd === -1) throw new Error("目录没有收尾，页面结构可能改过了。");
+    var link = '        <a href="#' + id + '">' + esc(d.title) + "</a>\n";
+    html = html.slice(0, navEnd) + link + html.slice(navEnd);
+
+    return { html: html, id: id };
+  }
+
+  /* ---------- base64 ---------- */
+  function b64decode(b64) {
+    var bin = atob(String(b64).replace(/\s/g, ""));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  function b64encode(text) {
+    var bytes = new TextEncoder().encode(text);
+    var bin = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  }
+
+  function headers(token) {
+    return {
+      Authorization: "token " + token,
+      Accept: "application/vnd.github+json"
+    };
+  }
+
+  /* ---------- 发布 ---------- */
+  function errorText(res) {
+    if (res.status === 401) return "Token 不对或已过期（401）。";
+    if (res.status === 403) return "Token 权限不够，需要 Contents 读写（403）。";
+    if (res.status === 404) return "找不到这个仓库或分支，或 Token 看不到它（404）。";
+    if (res.status === 409) return "刚好撞上别的改动，再点一次发布就好（409）。";
+    return "GitHub 返回 HTTP " + res.status + "。";
+  }
+
+  var done = false;
+
+  async function publish() {
+    if (done) return;
+    var repo = repoEl.value.trim();
+    var branch = branchEl.value.trim() || "main";
+    var token = tokenEl.value.trim();
+
+    if (!pending) return;
+    if (!/^[^/\s]+\/[^/\s]+$/.test(repo)) { setStatus("仓库要写成 owner/repo，例如 Shang925818/-。"); return; }
+    if (!token) { setStatus("先填 GitHub Token，或者用下面的「下载新版 index.html」。"); return; }
+
+    saveCfg();
+    goBtn.disabled = true;
+    dlBtn.disabled = true;
+    setStatus("正在读线上的 index.html…");
+
+    var api = "https://api.github.com/repos/" + repo + "/contents/index.html";
+    var qs = "?ref=" + encodeURIComponent(branch);
+
+    try {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        var getRes = await fetch(api + qs, { headers: headers(token), cache: "no-store" });
+        if (!getRes.ok) throw new Error(errorText(getRes));
+        var info = await getRes.json();
+        var html = b64decode(info.content);
+        var patched = patchHTML(html, pending);
+
+        var putRes = await fetch(api, {
+          method: "PUT",
+          headers: Object.assign({ "Content-Type": "application/json" }, headers(token)),
+          body: JSON.stringify({
+            message: "加《" + pending.title + "》",
+            content: b64encode(patched.html),
+            sha: info.sha,
+            branch: branch
+          })
+        });
+
+        if (putRes.status === 409 && attempt === 0) {
+          setStatus("刚好撞上别的改动，重试一次…");
+          continue;
+        }
+        if (!putRes.ok) throw new Error(errorText(putRes));
+        var out = await putRes.json();
+
+        setStatus("已提交 " + out.commit.sha.slice(0, 7) + "，约半分钟上线。", true);
+        done = true;
+        goBtn.disabled = true;
+        dlBtn.disabled = true;
+        if (pending.draftId) {
+          var left = [];
+          try {
+            left = JSON.parse(localStorage.getItem("shiye-drafts") || "[]").filter(function (x) {
+              return x.id !== pending.draftId;
+            });
+            localStorage.setItem("shiye-drafts", JSON.stringify(left));
+          } catch (e) {}
+          window.dispatchEvent(new CustomEvent("shiye:drafts-changed"));
+        }
+        if (pending.from === "compose" && compose && !compose.hidden) {
+          var closer = compose.querySelector("[data-close-compose]");
+          if (closer) closer.click();
+        }
+
+        var reload = document.createElement("button");
+        reload.type = "button";
+        reload.className = "publish__cancel";
+        reload.textContent = "刷新看看";
+        reload.addEventListener("click", function () { location.reload(); });
+        var tail = document.createElement("span");
+        tail.textContent = " ";
+        statusEl.appendChild(tail);
+        statusEl.appendChild(reload);
+        return;
+      }
+    } catch (err) {
+      setStatus(err && err.message ? err.message : "发布失败，检查网络或 Token。");
+    } finally {
+      if (!done) {
+        goBtn.disabled = false;
+        dlBtn.disabled = false;
+      }
+    }
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    publish();
+  });
+
+  /* ---------- 下载改好的 index.html ---------- */
+  dlBtn.addEventListener("click", async function () {
+    if (!pending) return;
+    setStatus("正在生成…");
+    try {
+      var res = await fetch("index.html?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("下载失败：HTTP " + res.status);
+      var html = await res.text();
+      var patched = patchHTML(html, pending);
+      var blob = new Blob([patched.html], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      setStatus("已下载。把它传到 GitHub 仓库根目录，覆盖原来的 index.html 即可。", true);
+    } catch (err) {
+      setStatus(err && err.message ? err.message : "生成失败。");
+    }
+  });
 })();

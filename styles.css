@@ -1019,3 +1019,120 @@ body.is-locked { overflow: hidden; }
   letter-spacing: 0.08em;
   color: var(--ink-3);
 }
+
+/* ---------- 发布：把本地草稿写进线上 index.html ---------- */
+.compose__btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.compose__save {
+  padding: 0.5rem 1.05rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+.compose__save:hover { color: var(--seal); border-color: var(--seal); }
+
+.publish[hidden] { display: none; }
+.publish {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+}
+.publish__veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 22, 18, 0.5);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.publish__sheet {
+  position: relative;
+  width: min(26rem, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 1.4rem 1.4rem 1.1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.65);
+}
+.publish__summary {
+  margin: 0 0 1.1rem;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+.publish__remember {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+  margin: -0.2rem 0 0.9rem;
+}
+.publish__hint {
+  margin: 0 0 0.8rem;
+  font-size: 0.72rem;
+  line-height: 1.75;
+  color: var(--ink-3);
+}
+.publish__status {
+  min-height: 1.2em;
+  margin: 0 0 0.7rem;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+  color: var(--seal);
+  word-break: break-word;
+}
+.publish__status.is-ok { color: var(--ink-2); }
+.publish__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.publish__cancel {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.publish__cancel:hover { color: var(--seal); }
+
+.draft-pub {
+  margin-left: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.72rem;
+  color: var(--seal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.draft-pub:hover { opacity: 0.8; }
+
+@media (max-width: 720px) {
+  .publish__sheet { padding: 1.2rem 1.05rem 0.9rem; }
+  .publish__actions { justify-content: center; }
+}
+
+.publish__hint a { color: var(--seal); text-underline-offset: 0.2em; }

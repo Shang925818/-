@@ -75,6 +75,19 @@ git push
 - 「导出草稿」下载 JSON，字段跟页面上的诗一致，可以直接发给我收进正式诗集。
 - 清空：浏览器设置里清站点数据，或在控制台执行 `localStorage.removeItem('shiye-drafts')`。
 
+
+## 发布到网站
+
+诗写在本地后，有两种上线方式：
+
+1. **直接发布（需要 GitHub Token）**：在「题诗」里点「发布到网站」，或点草稿旁的「发布」。填 `owner/repo`、分支、Token。
+   页面会读线上 `index.html`，把这诗和目录里的一行链接写进去，提交一次 commit；约半分钟 GitHub Pages 自动重建。
+   - Token 建议用 fine-grained，只给这个仓库 **Contents 读写**；只存在本机 `localStorage`（键 `shiye-publish`），随时可在 GitHub 撤销。
+   - 第一次用之前，先把当前这版 `index.html` 传上去；否则线上还是旧版。
+2. **不给 Token**：点「下载新版 index.html」，得到改好的整页，自己传回仓库根目录覆盖。
+
+发布只会加一个 `<article>` 和目录里一行 `<a>`，不动样式，也不动别的诗。
+
 ## 加了新字之后：补字体
 
 字体是裁剪过的，只包含当前页面用到的字。新诗里出现生僻字，那个字会退回系统楷体——不会报错，只是字形不一致。

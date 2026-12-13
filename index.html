@@ -33,8 +33,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%239c3a30'/%3E%3Crect x='29' y='14' width='6' height='36' fill='%23f6f1e6'/%3E%3Crect x='14' y='29' width='36' height='6' fill='%23f6f1e6'/%3E%3C/svg%3E" />
 
   <!-- LXGW 文楷（SIL OFL 1.1）：自托管，只保留本页用到的字，约 165 KB -->
-  <link rel="stylesheet" href="fonts.css?v=20261213a" />
-  <link rel="stylesheet" href="styles.css?v=20261213a" />
+  <link rel="stylesheet" href="fonts.css?v=20261213c" />
+  <link rel="stylesheet" href="styles.css?v=20261213c" />
 </head>
 <body>
   <a class="skip-link" href="#work">看作品</a>
@@ -555,12 +555,64 @@
 
       <div class="compose__foot">
         <button type="button" class="compose__export" id="exportDrafts">导出草稿</button>
-        <button type="submit" class="compose__submit">收录</button>
+        <span class="compose__btns">
+          <button type="submit" class="compose__save">存草稿</button>
+          <button type="button" class="compose__submit" id="openPublish">发布到网站</button>
+        </span>
       </div>
-      <p class="compose__hint">草稿只存在这台手机的浏览器里，别人看不见；导出 JSON 后可随时整理进正式诗集。</p>
+      <p class="compose__hint">存草稿只放在这台手机里；发布会把这首写进线上诗集，约半分钟生效。</p>
     </form>
   </div>
 
-  <script src="script.js?v=20261213a"></script>
+  <!-- 发布：把本地这首写进 GitHub 上的 index.html -->
+  <div class="publish" id="publish" hidden>
+    <div class="publish__veil" data-close-publish></div>
+    <form class="publish__sheet" id="publishForm" role="dialog" aria-modal="true" aria-labelledby="publishTitle">
+      <div class="compose__head">
+        <h2 id="publishTitle">发布到网站</h2>
+        <button type="button" class="compose__close" data-close-publish aria-label="关闭">×</button>
+      </div>
+
+      <p class="publish__summary" id="publishSummary"></p>
+
+      <div class="compose__row">
+        <label class="field">
+          <span>仓库</span>
+          <input id="pubRepo" placeholder="owner/repo" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>分支</span>
+          <input id="pubBranch" placeholder="main" spellcheck="false" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>GitHub Token</span>
+        <input id="pubToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… 或 ghp_…" />
+      </label>
+
+      <label class="publish__remember">
+        <input type="checkbox" id="pubRemember" checked /> 记住这台设备
+      </label>
+
+      <p class="publish__hint">
+        Token 只存在这台手机里。建议在 GitHub 建 fine-grained token，只给这个仓库 Contents 读写，
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">去建一个</a>；
+        用完随时撤销。没有 token 也可以「下载新版 index.html」，自己传上去。
+      </p>
+
+      <p class="publish__status" id="publishStatus" aria-live="polite"></p>
+
+      <div class="publish__actions">
+        <button type="button" class="compose__export" id="publishDownload">下载新版 index.html</button>
+        <span class="compose__btns">
+          <button type="button" class="publish__cancel" data-close-publish>取消</button>
+          <button type="submit" class="compose__submit" id="publishGo">发布</button>
+        </span>
+      </div>
+    </form>
+  </div>
+
+  <script src="script.js?v=20261213c"></script>
 </body>
 </html>
