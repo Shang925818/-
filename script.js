@@ -332,6 +332,38 @@
     if (workCount && !state.q && state.genre === "全部") {
       workCount.textContent = String(publicTotal);
     }
+    renderGenres();
+  }
+
+  var genresBox = document.querySelector(".poems__genres");
+
+  function renderGenres() {
+    if (!genresBox) return;
+    var order = BASE_GENRES;
+    var found = [];
+    entries.forEach(function (it) {
+      if (it.genre && found.indexOf(it.genre) === -1) found.push(it.genre);
+    });
+    found.sort(function (a, b) {
+      var ia = order.indexOf(a), ib = order.indexOf(b);
+      if (ia === -1 && ib === -1) return 0;
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+
+    var list = ["全部"].concat(found);
+    if (list.indexOf(state.genre) === -1) state.genre = "全部";
+
+    genresBox.textContent = "";
+    list.forEach(function (g) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "genre" + (state.genre === g ? " is-on" : "");
+      b.setAttribute("data-genre", g);
+      b.textContent = g;
+      genresBox.appendChild(b);
+    });
   }
 
   /* ---------- 草稿渲染 ---------- */
@@ -417,8 +449,7 @@
     var shown = 0;
 
     entries.forEach(function (it) {
-      var okGenre = state.genre === "全部" ||
-        (state.genre === "其他" ? BASE_GENRES.indexOf(it.genre) === -1 : it.genre === state.genre);
+      var okGenre = state.genre === "全部" || it.genre === state.genre;
       var okText = !q || (it.title + " " + it.text).toLowerCase().indexOf(q) > -1;
       var ok = okGenre && okText;
       it.el.hidden = !ok;
@@ -446,15 +477,17 @@
     });
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll(".genre"), function (btn) {
-    btn.addEventListener("click", function () {
-      Array.prototype.forEach.call(document.querySelectorAll(".genre"), function (b) {
+  if (genresBox) {
+    genresBox.addEventListener("click", function (e) {
+      var btn = e.target.closest(".genre");
+      if (!btn) return;
+      state.genre = btn.getAttribute("data-genre") || "全部";
+      Array.prototype.forEach.call(genresBox.querySelectorAll(".genre"), function (b) {
         b.classList.toggle("is-on", b === btn);
       });
-      state.genre = btn.getAttribute("data-genre") || "全部";
       applyFilter();
     });
-  });
+  }
 
   /* ---------- 删草稿 ---------- */
   list.addEventListener("click", function (e) {

@@ -1200,3 +1200,5 @@ body:not(.is-managing) .poem-op { display: none; }
   pointer-events: none;
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+.field__hint { color: var(--ink-3); font-size: 0.68rem; letter-spacing: 0.04em; }
