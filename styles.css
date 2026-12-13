@@ -1137,3 +1137,66 @@ body.is-locked { overflow: hidden; }
 }
 
 .publish__hint a { color: var(--seal); text-underline-offset: 0.2em; white-space: nowrap; }
+
+/* ---------- 日夜切换的过场 ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none !important; }
+}
+
+/* ---------- 管理已发布的诗 ---------- */
+.poems__manage {
+  padding: 0.1rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.76rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.poems__manage:hover { color: var(--seal); }
+
+.poem-op {
+  margin-left: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.72rem;
+  color: var(--seal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.poem-op:hover { opacity: 0.75; }
+body:not(.is-managing) .poem-op { display: none; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px));
+  z-index: 200;
+  max-width: 86vw;
+  padding: 0.6rem 1rem;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.82rem;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }

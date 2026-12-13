@@ -39,6 +39,17 @@ def visible_text():
         html = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", html, flags=re.S)
         html = re.sub(r"<[^>]+>", " ", html)
         chars |= {c for c in html if c.strip()}
+
+    # 脚本里也会往页面上写字（提示、按钮），一并收进字体
+    js_path = os.path.join(ROOT, "script.js")
+    if os.path.exists(js_path):
+        js = open(js_path, encoding="utf-8").read()
+        js = re.sub(r"/\*.*?\*/", "", js, flags=re.S)
+        js = re.sub(r"(?m)//.*$", "", js)
+        for a, b in re.findall(r'"([^"\n]*)"|\'([^\'\n]*)\'', js):
+            text = a or b
+            chars |= {c for c in text if c.strip()}
+
     return chars | set(EXTRA)
 
 

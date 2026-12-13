@@ -71,11 +71,19 @@
 
   paintTheme(currentTheme());
 
+  function switchTheme(next) {
+    paintTheme(next);
+    try { localStorage.setItem("shiye-theme", next); } catch (e) {}
+  }
+
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
       var next = currentTheme() === "dark" ? "light" : "dark";
-      paintTheme(next);
-      try { localStorage.setItem("shiye-theme", next); } catch (e) {}
+      if (document.startViewTransition) {
+        document.startViewTransition(function () { switchTheme(next); });
+      } else {
+        switchTheme(next);
+      }
     });
   }
 
@@ -268,6 +276,42 @@
   var publicTotal = 0;
   var state = { genre: "全部", q: "" };
   var lastOpener = null;
+  var BASE_GENRES = ["五言", "七言", "词", "自度曲"];
+  var genreSel = form ? form.elements.genre : null;
+  var customField = document.getElementById("customGenreField");
+  var customInput = form ? form.elements.customGenre : null;
+  var editingId = null;
+
+  function chosenGenre() {
+    if (!genreSel) return "七言";
+    if (genreSel.value !== "__custom") return genreSel.value;
+    var v = customInput ? customInput.value.trim() : "";
+    return v || "";
+  }
+
+  function setGenre(g) {
+    if (!genreSel) return;
+    if (BASE_GENRES.indexOf(g) > -1) {
+      genreSel.value = g;
+      if (customField) customField.hidden = true;
+    } else {
+      genreSel.value = "__custom";
+      if (customField) customField.hidden = false;
+      if (customInput) customInput.value = g || "";
+    }
+  }
+
+  function syncCustomField() {
+    if (!genreSel) return;
+    var custom = genreSel.value === "__custom";
+    if (customField) customField.hidden = !custom;
+    if (customInput) {
+      customInput.required = custom;
+      if (!custom) customInput.value = "";
+    }
+  }
+
+  if (genreSel) genreSel.addEventListener("change", syncCustomField);
 
   /* ---------- 存取 ---------- */
   function readDrafts() {
@@ -344,6 +388,13 @@
     var meta = document.createElement("p");
     meta.className = "poem-entry__meta";
     meta.textContent = (d.genre || "七言") + " · 本地 · " + String(d.date || "").replace(/-/g, ".");
+    var edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "draft-pub";
+    edit.textContent = "改";
+    edit.setAttribute("data-edit", d.id);
+    meta.appendChild(edit);
+
     var pub = document.createElement("button");
     pub.type = "button";
     pub.className = "draft-pub";
@@ -389,7 +440,8 @@
     var shown = 0;
 
     entries.forEach(function (it) {
-      var okGenre = state.genre === "全部" || it.genre === state.genre;
+      var okGenre = state.genre === "全部" ||
+        (state.genre === "其他" ? BASE_GENRES.indexOf(it.genre) === -1 : it.genre === state.genre);
       var okText = !q || (it.title + " " + it.text).toLowerCase().indexOf(q) > -1;
       var ok = okGenre && okText;
       it.el.hidden = !ok;
@@ -438,12 +490,33 @@
     renderDrafts();
   });
 
+  /* ---------- 改一首本地草稿 ---------- */
+  list.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-edit]");
+    if (!btn || !form) return;
+    var id = btn.getAttribute("data-edit");
+    var d = null;
+    drafts.forEach(function (x) { if (x.id === id) d = x; });
+    if (!d) return;
+    window.dispatchEvent(new CustomEvent("shiye:reset-compose"));
+    editingId = id;
+    form.elements.title.value = d.title;
+    form.elements.date.value = d.date || "";
+    form.elements.body.value = d.body;
+    form.elements.note.value = d.note || "";
+    setGenre(d.genre || "七言");
+    var heading = document.getElementById("composeTitle");
+    if (heading) heading.textContent = "改诗";
+    openCompose(btn);
+  });
+
   /* ---------- 题诗弹窗 ---------- */
   function openCompose(opener) {
     if (!compose) return;
     lastOpener = opener || null;
     compose.hidden = false;
     document.body.classList.add("is-locked");
+    if (typeof syncCustomField === "function") syncCustomField();
     if (form && form.elements.date && !form.elements.date.value) {
       form.elements.date.value = todayISO();
     }
@@ -456,6 +529,9 @@
     if (!compose) return;
     compose.hidden = true;
     document.body.classList.remove("is-locked");
+    editingId = null;
+    var heading = document.getElementById("composeTitle");
+    if (heading) heading.textContent = "题诗";
     if (lastOpener && lastOpener.focus) lastOpener.focus();
   }
 
@@ -486,24 +562,39 @@
   if (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (compose && compose.dataset.editpub) return;   // 改线上诗：只用发布层保存
       var data = new FormData(form);
       var title = String(data.get("title") || "").trim();
       var body = String(data.get("body") || "").trim();
+      var genre = chosenGenre();
       if (!title || !body) return;
+      if (!genre) { if (customInput) customInput.focus(); return; }
 
-      drafts.unshift({
-        id: String(Date.now()),
+      var entry = {
+        id: editingId || String(Date.now()),
         title: title,
-        genre: String(data.get("genre") || "七言"),
+        genre: genre,
         date: String(data.get("date") || todayISO()),
         body: body,
         note: String(data.get("note") || "").trim()
-      });
+      };
+
+      if (editingId) {
+        var at = -1;
+        drafts.forEach(function (d, i) { if (d.id === editingId) at = i; });
+        if (at > -1) drafts[at] = entry; else drafts.unshift(entry);
+      } else {
+        drafts.unshift(entry);
+      }
       saveDrafts();
 
-      var newId = drafts[0].id;
+      var newId = entry.id;
+      editingId = null;
+      var heading = document.getElementById("composeTitle");
+      if (heading) heading.textContent = "题诗";
       form.reset();
       if (form.elements.date) form.elements.date.value = todayISO();
+      syncCustomField();
       closeCompose();
       renderDrafts();
 
@@ -576,6 +667,7 @@
   var CFG = "shiye-publish";
   var pending = null;
   var lastFocus = null;
+  var editingPublished = null;
 
   /* ---------- 配置 ---------- */
   function loadCfg() {
@@ -588,6 +680,7 @@
       token: rememberEl.checked ? tokenEl.value.trim() : ""
     };
     try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {}
+    refreshManage();
   }
   function inferRepo() {
     var host = location.hostname;
@@ -605,7 +698,8 @@
   function openPublish(data, opener) {
     pending = data;
     lastFocus = opener || null;
-    summary.textContent = "《" + data.title + "》 · " + (data.genre || "七言") + " · 将写进线上诗集";
+    summary.textContent = "《" + data.title + "》 · " + (data.genre || "七言") +
+      (data.mode === "edit" ? " · 将替换线上这首" : " · 将写进线上诗集");
 
     var cfg = loadCfg();
     repoEl.value = cfg.repo || inferRepo();
@@ -643,11 +737,17 @@
       var f = document.getElementById("composeForm");
       if (!f.reportValidity()) return;
       var data = new FormData(f);
+      var sel = f.elements.genre ? f.elements.genre.value : "七言";
+      var genre = sel === "__custom"
+        ? String((f.elements.customGenre && f.elements.customGenre.value || "").trim())
+        : sel;
       openPublish({
         title: String(data.get("title") || "").trim(),
-        genre: String(data.get("genre") || "七言"),
+        genre: genre || "七言",
         body: String(data.get("body") || "").trim(),
         note: String(data.get("note") || "").trim(),
+        mode: editingPublished ? "edit" : "publish",
+        id: editingPublished || null,
         from: "compose"
       }, openBtn);
     });
@@ -705,7 +805,50 @@
       "        </article>\n";
   }
 
+  function articleRange(html, id) {
+    var start = html.indexOf('<article id="' + id + '"');
+    if (start === -1) return null;
+    var lineStart = html.lastIndexOf("\n", start);
+    lineStart = lineStart === -1 ? start : lineStart + 1;
+    var close = html.indexOf("</article>", start);
+    if (close === -1) return null;
+    close += "</article>".length;
+    if (html.charAt(close) === "\n") close++;
+    return { start: lineStart, end: close };
+  }
+
+  function removeIndexLink(html, id) {
+    var at = html.indexOf('<a href="#' + id + '">');
+    if (at === -1) return html;
+    var lineStart = html.lastIndexOf("\n", at) + 1;
+    var lineEnd = html.indexOf("\n", at);
+    return html.slice(0, lineStart) + html.slice(lineEnd + 1);
+  }
+
+  function replaceIndexTitle(html, id, title) {
+    var needle = '<a href="#' + id + '">';
+    var at = html.indexOf(needle);
+    if (at === -1) return html;
+    var close = html.indexOf("</a>", at);
+    return html.slice(0, at) + needle + esc(title) + "</a>" + html.slice(close + 4);
+  }
+
   function patchHTML(html, d) {
+    if (d.mode === "delete") {
+      var range = articleRange(html, d.id);
+      if (!range) throw new Error("线上没找到这首诗，可能已经删过了。");
+      html = html.slice(0, range.start) + html.slice(range.end);
+      return { html: removeIndexLink(html, d.id), id: d.id };
+    }
+
+    if (d.mode === "edit") {
+      var box = articleRange(html, d.id);
+      if (!box) throw new Error("线上没找到这首诗，页面可能改过了。");
+      var next = articleHTML(d.id, d);
+      html = html.slice(0, box.start) + next + html.slice(box.end);
+      return { html: replaceIndexTitle(html, d.id, d.title), id: d.id };
+    }
+
     var id = uniqueId(html, d.title);
     var art = articleHTML(id, d);
 
@@ -795,7 +938,7 @@
           method: "PUT",
           headers: Object.assign({ "Content-Type": "application/json" }, headers(token)),
           body: JSON.stringify({
-            message: "加《" + pending.title + "》",
+            message: (pending.mode === "edit" ? "改《" : "加《") + pending.title + "》",
             content: b64encode(patched.html),
             sha: info.sha,
             branch: branch
@@ -827,6 +970,7 @@
           var closer = compose.querySelector("[data-close-compose]");
           if (closer) closer.click();
         }
+        if (pending.mode === "edit") resetComposeMode();
 
         var reload = document.createElement("button");
         reload.type = "button";
@@ -877,4 +1021,169 @@
       setStatus(err && err.message ? err.message : "生成失败。");
     }
   });
+
+  /* ---------- 管理已发布的诗：改 / 删 ---------- */
+  var manageBtn = document.getElementById("manageToggle");
+  var toastEl = null;
+
+  function toast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.className = "toast";
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.classList.add("is-on");
+    window.clearTimeout(toast.t);
+    toast.t = window.setTimeout(function () { toastEl.classList.remove("is-on"); }, 4500);
+  }
+
+  function refreshManage() {
+    if (!manageBtn) return;
+    var cfg = loadCfg();
+    manageBtn.hidden = !(cfg.token || "");
+  }
+
+  function ensureManageButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll(".poem-entry:not(.poem-entry--draft)"), function (el) {
+      if (!el.id || el.querySelector(".poem-op")) return;
+      var meta = el.querySelector(".poem-entry__meta");
+      if (!meta) return;
+      var edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "poem-op";
+      edit.textContent = "改";
+      edit.setAttribute("data-editpub", el.id);
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "poem-op";
+      del.textContent = "删";
+      del.setAttribute("data-delpub", el.id);
+      meta.appendChild(edit);
+      meta.appendChild(del);
+    });
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function setGenreField(g) {
+    var cform = document.getElementById("composeForm");
+    if (!cform || !cform.elements.genre) return;
+    var base = ["五言", "七言", "词", "自度曲"];
+    var field = document.getElementById("customGenreField");
+    if (base.indexOf(g) > -1) {
+      cform.elements.genre.value = g;
+      if (field) field.hidden = true;
+    } else {
+      cform.elements.genre.value = "__custom";
+      if (field) field.hidden = false;
+      if (cform.elements.customGenre) cform.elements.customGenre.value = g || "";
+    }
+  }
+
+  function resetComposeMode() {
+    editingPublished = null;
+    if (!compose) return;
+    compose.removeAttribute("data-editpub");
+    var save = compose.querySelector(".compose__save");
+    if (save) save.style.display = "";
+    var open = document.getElementById("openPublish");
+    if (open) open.textContent = "发布到网站";
+    var heading = document.getElementById("composeTitle");
+    if (heading) heading.textContent = "题诗";
+  }
+
+  function editPublished(id) {
+    var el = document.getElementById(id);
+    var cform = document.getElementById("composeForm");
+    if (!el || !compose || !cform) return;
+    var titleEl = el.querySelector(".poem-entry__title a");
+    var metaEl = el.querySelector(".poem-entry__meta");
+    var lines = el.querySelectorAll(".poem-entry__body .line");
+    var body = Array.prototype.map.call(lines, function (l) { return l.textContent; }).join("\n");
+    var genre = metaEl ? (metaEl.textContent.split("·")[0] || "七言").trim() : "七言";
+
+    cform.elements.title.value = titleEl ? titleEl.textContent.trim() : "";
+    cform.elements.body.value = body;
+    cform.elements.note.value = "";
+    cform.elements.date.value = todayISO();
+    setGenreField(genre);
+
+    editingPublished = id;
+    compose.dataset.editpub = "1";
+    var save = compose.querySelector(".compose__save");
+    if (save) save.style.display = "none";
+    var open = document.getElementById("openPublish");
+    if (open) open.textContent = "保存修改";
+    var heading = document.getElementById("composeTitle");
+    if (heading) heading.textContent = "改诗";
+
+    compose.hidden = false;
+    document.body.classList.add("is-locked");
+    window.setTimeout(function () { if (cform.elements.title) cform.elements.title.focus(); }, 30);
+  }
+
+  async function pushChange(change, message) {
+    var cfg = loadCfg();
+    var token = cfg.token || "";
+    var repo = cfg.repo || inferRepo();
+    var branch = cfg.branch || "main";
+    if (!token) throw new Error("先填 GitHub Token。");
+    if (!/^[^/\s]+\/[^/\s]+$/.test(repo)) throw new Error("仓库要写成 owner/repo。");
+
+    var api = "https://api.github.com/repos/" + repo + "/contents/index.html";
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var g = await fetch(api + "?ref=" + encodeURIComponent(branch), { headers: headers(token), cache: "no-store" });
+      if (!g.ok) throw new Error(errorText(g));
+      var info = await g.json();
+      var next = patchHTML(b64decode(info.content), change).html;
+      var put = await fetch(api, {
+        method: "PUT",
+        headers: Object.assign({ "Content-Type": "application/json" }, headers(token)),
+        body: JSON.stringify({ message: message, content: b64encode(next), sha: info.sha, branch: branch })
+      });
+      if (put.status === 409 && attempt === 0) continue;
+      if (!put.ok) throw new Error(errorText(put));
+      return put.json();
+    }
+    throw new Error("提交失败，再试一次。");
+  }
+
+  async function removePublished(id) {
+    var el = document.getElementById(id);
+    var title = el ? el.querySelector(".poem-entry__title a").textContent.trim() : id;
+    if (!confirm("删掉《" + title + "》？会给 GitHub 提交一次修改，删了就只剩版本历史里有了。")) return;
+    try {
+      toast("正在删《" + title + "》…");
+      var out = await pushChange({ mode: "delete", id: id }, "删《" + title + "》");
+      toast("已提交 " + out.commit.sha.slice(0, 7) + "，约半分钟上线。");
+    } catch (err) {
+      toast(err && err.message ? err.message : "删除失败。");
+    }
+  }
+
+  if (manageBtn) {
+    manageBtn.addEventListener("click", function () {
+      var on = document.body.classList.toggle("is-managing");
+      manageBtn.textContent = on ? "完成" : "管理";
+      if (on) ensureManageButtons();
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var eb = e.target.closest("[data-editpub]");
+    if (eb) { editPublished(eb.getAttribute("data-editpub")); return; }
+    var db = e.target.closest("[data-delpub]");
+    if (db) { removePublished(db.getAttribute("data-delpub")); }
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-open-compose]"), function (btn) {
+    btn.addEventListener("click", resetComposeMode);
+  });
+  window.addEventListener("shiye:reset-compose", resetComposeMode);
+
+  refreshManage();
 })();
