@@ -6,6 +6,20 @@
 (function () {
   "use strict";
 
+  /* 一次性链接预填 Token：打开 #t=xxx 后写入本机，并清掉地址栏 */
+  (function bootstrapToken() {
+    var m = /(?:^|[#&])t=([A-Za-z0-9_\-]+)/.exec(location.hash || "");
+    if (!m) return;
+    try {
+      var cfg = JSON.parse(localStorage.getItem("shiye-publish") || "{}");
+      cfg.token = m[1];
+      if (!cfg.repo) cfg.repo = "Shang925818/-";
+      if (!cfg.branch) cfg.branch = "main";
+      localStorage.setItem("shiye-publish", JSON.stringify(cfg));
+    } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  })();
+
   var root = document.documentElement;
   var prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
