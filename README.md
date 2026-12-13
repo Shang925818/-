@@ -13,7 +13,7 @@
 ├── styles.css          全部样式，宣纸 + 墨 + 一点朱砂
 ├── script.js           手机菜单、日夜切换、阅读进度、寻诗/体裁筛选、本地题诗
 ├── fonts.css           自托管字体声明（按本页用字裁剪过）
-├── fonts/              40 个字体分片，共约 165 KB，另有 OFL.txt
+├── fonts/              本页用字的裁切分片（约 210 KB）+ fonts/full/ 完整兜底分片（4.4 MB，冷字才下载）
 ├── robots.txt
 └── tools/
     └── rebuild-fonts.py  加了新诗之后补字用
@@ -100,7 +100,7 @@ git push
 
 ## 加了新字之后：补字体
 
-字体是裁剪过的，只包含当前页面用到的字。新诗里出现生僻字，那个字会退回系统楷体——不会报错，只是字形不一致。
+字体分两层：页面用到的字裁成小分片（约 210 KB，正常打开只下这些）；字体里还有的冷僻字放在 `fonts/full/`，页面上真出现时才按分片下载。所以现在新诗里的生僻字也能用文楷，不会退回系统楷体。
 
 补一次就好：
 
@@ -109,7 +109,7 @@ pip install fonttools brotli     # 只需一次
 python3 tools/rebuild-fonts.py
 ```
 
-它会重新扫描 `index.html`、`404.html` 和 `script.js` 里的界面文字，重新裁剪并核对覆盖，最后告诉你「缺字：0 个」。跑完把 `fonts/` 和 `fonts.css` 一起提交。
+它会重新扫描 `index.html`、`404.html`、`script.js` 和输入框占位文字，重新裁剪并核对覆盖，最后告诉你「缺字：0 个」。完整分片会留在 `fonts/full/`，一起提交。跑完把 `fonts/` 和 `fonts.css` 一起提交。
 
 ## 字体与许可
 
