@@ -469,7 +469,6 @@ button:focus-visible {
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
 /* 从目录跳过来的那一首，题名留一点朱砂，读完还记得 */
-.poem-entry:target .poem-entry__title a { color: var(--seal); }
 .poem-entry:target .poem-entry__title::before { transform: scale(1.35); opacity: 1; }
 
 .poem-entry__body {
